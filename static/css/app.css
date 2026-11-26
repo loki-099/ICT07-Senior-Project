@@ -1,0 +1,43 @@
+:root {
+  --brand: #0d6efd;
+  --risk-ok: #198754;
+  --risk-warn: #ffc107;
+  --risk-crit: #dc3545;
+}
+
+body {
+  background-color: #f8f9fa;
+}
+
+.navbar-brand {
+  letter-spacing: -0.01em;
+}
+
+.auth-body {
+  background-color: #f8f9fa;
+}
+
+.auth-shell {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+}
+
+.risk-badge-ok {
+  color: var(--risk-ok);
+}
+
+.risk-badge-warn {
+  color: var(--risk-warn);
+}
+
+.risk-badge-crit {
+  color: var(--risk-crit);
+}

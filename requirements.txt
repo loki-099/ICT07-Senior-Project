@@ -1,0 +1,6 @@
+Django>=4.2,<4.3
+mysqlclient>=2.2
+python-dotenv>=1.0
+reportlab>=4.0
+filetype>=1.2
+pypdf>=4.0
