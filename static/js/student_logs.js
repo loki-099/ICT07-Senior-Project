@@ -61,7 +61,14 @@ if (card) {
         <td>${escapeHtml(formatTime(log.clock_out))}</td>
         <td>${escapeHtml(formatDuration(log.duration_minutes))}</td>
         <td>${statusBadge(log.status)}${autoBadge}</td>
-        <td class="text-break">${escapeHtml(log.task_summary || "—")}</td>
+        <td>${log.task_summary?.trim() ? `
+          <div class="summary-text summary-preview">${escapeHtml(log.task_summary)}</div>
+          <button type="button" class="btn btn-link btn-sm px-0 text-start" data-summary-trigger
+                  data-bs-toggle="modal" data-bs-target="#reviewSummaryModal" aria-haspopup="dialog">
+            <i class="bi bi-arrows-angle-expand me-1" aria-hidden="true"></i>View full summary
+            <span class="visually-hidden"> for ${escapeHtml(log.log_date)}</span>
+          </button>
+        ` : '<span class="text-muted">No summary</span>'}</td>
         <td class="text-break">${escapeHtml(log.remarks || "—")}</td>
         <td class="text-end">${action}</td>
       </tr>`;

@@ -42,7 +42,16 @@
           <thead><tr><th>Date</th><th>Task summary</th><th>Status</th></tr></thead>
           <tbody>
           {% for log in recent_logs %}
-            <tr><td>{{ log.log_date|date:"M j, Y" }}</td><td>{{ log.task_summary|default:"—" }}</td>
+            <tr><td>{{ log.log_date|date:"M j, Y" }}</td><td>
+              {% if log.task_summary %}
+              <div class="summary-text summary-preview">{{ log.task_summary }}</div>
+              <button type="button" class="btn btn-link btn-sm px-0 text-start" data-summary-trigger
+                      data-bs-toggle="modal" data-bs-target="#reviewSummaryModal" aria-haspopup="dialog">
+                <i class="bi bi-arrows-angle-expand me-1" aria-hidden="true"></i>View full summary
+                <span class="visually-hidden"> for {{ log.log_date|date:"M j, Y" }}</span>
+              </button>
+              {% else %}<span class="text-muted">No summary</span>{% endif %}
+            </td>
               <td>{% include "partials/_status_badge.html" with status=log.status %}</td></tr>
           {% empty %}<tr><td colspan="3" class="text-muted">No logs yet.</td></tr>{% endfor %}
           </tbody>

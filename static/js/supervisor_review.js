@@ -19,6 +19,11 @@ if (rowsEl) {
   const prevBtn = document.getElementById("reviewPrev");
   const nextBtn = document.getElementById("reviewNext");
   const pendingCountEl = document.getElementById("reviewPendingCount");
+  const summaryModalEl = document.getElementById("reviewSummaryModal");
+  const summaryModal = new bootstrap.Modal(summaryModalEl);
+  const summaryText = document.getElementById("reviewSummaryText");
+  let summaryTrigger;
+  summaryModalEl.addEventListener("hidden.bs.modal", () => summaryTrigger?.focus());
 
   const approveModalEl = document.getElementById("approveModal");
   const rejectModalEl = document.getElementById("rejectModal");
@@ -94,8 +99,14 @@ if (rowsEl) {
   };
 
   const rowHtml = (log) => {
-    const summary = log.task_summary
-      ? escapeHtml(log.task_summary)
+    const summary = log.task_summary?.trim()
+      ? `<button type="button" class="btn btn-link p-0 text-start w-100"
+           style="max-width: 22rem" data-action="summary" aria-haspopup="dialog"
+           data-log-id="${escapeHtml(log.id)}"
+           aria-label="Read full task summary for ${escapeHtml(log.student?.name)} on ${escapeHtml(log.log_date)}">
+           <span class="d-block text-truncate text-body">${escapeHtml(log.task_summary)}</span>
+           <span class="small"><i class="bi bi-arrows-angle-expand me-1" aria-hidden="true"></i>View full summary</span>
+         </button>`
       : '<span class="text-muted">No summary</span>';
     const auto = log.auto_closed
       ? '<span class="badge text-bg-secondary ms-1">Auto-closed</span>'
@@ -115,7 +126,7 @@ if (rowsEl) {
       <td class="text-nowrap">${escapeHtml(formatDuration(log.duration_minutes))}</td>
       <td class="text-nowrap">${statusHtml(log.status)}${auto}</td>
       <td>
-        <div class="text-truncate" style="max-width: 22rem" title="${escapeHtml(log.task_summary)}">${summary}</div>
+        ${summary}
       </td>
       <td class="text-end text-nowrap">${actions}</td>
     </tr>`;
@@ -240,7 +251,11 @@ if (rowsEl) {
     if (!button) return;
     const log = currentLogs.get(button.dataset.logId);
     if (!log) return;
-    if (button.dataset.action === "approve") {
+    if (button.dataset.action === "summary") {
+      summaryTrigger = button;
+      summaryText.textContent = log.task_summary;
+      summaryModal.show(button);
+    } else if (button.dataset.action === "approve") {
       openApprove(log, button.dataset.url);
     } else if (button.dataset.action === "reject") {
       openReject(log, button.dataset.url);

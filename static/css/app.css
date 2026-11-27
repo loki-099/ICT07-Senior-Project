@@ -211,6 +211,15 @@ strong, .fw-bold, .fw-semibold { font-weight: 600 !important; }
 .table tbody tr:last-child > * { border-bottom: 0; }
 .table-responsive { border-radius: 8px; }
 .table-responsive:focus-visible { outline-offset: -2px; }
+.summary-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.summary-preview {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  min-width: min(12rem, 48vw);
+  max-width: 22rem;
+}
 .list-group { --bs-list-group-bg: var(--surface); --bs-list-group-item-padding-y: 12px; }
 .badge { font-size: .75rem; font-weight: 600; border-radius: 4px; padding: 5px 8px; }
 .badge.text-bg-success { background: var(--bs-success-bg-subtle) !important; color: var(--bs-success-text-emphasis) !important; }
