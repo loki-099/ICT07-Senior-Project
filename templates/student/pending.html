@@ -1,12 +1,19 @@
 {% extends "base.html" %}
 
-{% block title %}Awaiting Approval — OJT Manager{% endblock %}
+{% block title %}Enrollment — OJT Manager{% endblock %}
 
 {% block content %}
-<div class="card shadow-sm">
+<section class="card">
   <div class="card-body">
-    <h1 class="h4">Waiting for supervisor approval</h1>
-    <p class="text-muted mb-0">Your account is pending enrollment. Your supervisor will set your OJT dates and activate your account.</p>
+    {% if request.user.student_profile.enrollment_status == "ACTIVE" %}
+    <span class="badge text-bg-success mb-3">Active enrollment</span>
+    <h1 class="mb-3">Your OJT period is active</h1>
+    <a class="btn btn-primary" href="{% url 'student_dashboard' %}">Go to dashboard <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i></a>
+    {% else %}
+    <span class="badge text-bg-warning mb-3">Pending enrollment</span>
+    <h1 class="mb-3">Waiting for approval</h1>
+    <p class="text-muted mb-0">Your supervisor will set your OJT dates and activate your account. Once approved, your dashboard, time tracker, and reports will be available here.</p>
+    {% endif %}
   </div>
-</div>
+</section>
 {% endblock %}

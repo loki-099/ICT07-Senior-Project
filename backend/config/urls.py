@@ -8,4 +8,5 @@ urlpatterns = [
     path("accounts/", include("app.accounts.urls")),
     path("", account_views.home, name="home"),
     path("", include("app.tracking.urls")),
+    path("", include("app.reports.urls")),
 ]

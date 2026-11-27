@@ -1,5 +1,49 @@
 const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
 
+const pageSearch = document.getElementById("workspaceSearch");
+if (pageSearch) {
+  const trigger = document.querySelector('[data-bs-target="#workspaceSearch"]');
+  const input = document.getElementById("workspaceSearchInput");
+  const empty = document.getElementById("workspaceSearchEmpty");
+  const links = [...pageSearch.querySelectorAll("nav a")];
+  const shortcut = document.getElementById("workspaceShortcut");
+  if (/Mac|iPhone|iPad/.test(navigator.platform)) shortcut.textContent = "⌘ K";
+
+  function filterLinks() {
+    const query = input.value.trim().toLowerCase();
+    links.forEach((link) => {
+      link.hidden = !link.textContent.toLowerCase().includes(query);
+    });
+    empty.hidden = links.some((link) => !link.hidden);
+  }
+
+  pageSearch.addEventListener("shown.bs.modal", () => {
+    input.value = "";
+    filterLinks();
+    input.focus();
+  });
+  input.addEventListener("input", filterLinks);
+  pageSearch.addEventListener("keydown", (event) => {
+    const visible = links.filter((link) => !link.hidden);
+    if (!visible.length) return;
+    const index = visible.indexOf(document.activeElement);
+    if (event.key === "Enter" && event.target === input) {
+      event.preventDefault();
+      visible[0].click();
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const next = event.key === "ArrowDown" ? index + 1 : index === -1 ? visible.length - 1 : index - 1;
+      (visible[next] || input).focus();
+    }
+  });
+  document.addEventListener("keydown", (event) => {
+    if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k") return;
+    if (document.querySelector(".modal.show, .offcanvas.show")) return;
+    event.preventDefault();
+    trigger.click();
+  });
+}
+
 export async function apiFetch(url, { method = "GET", body = null, isForm = false } = {}) {
   const headers = { Accept: "application/json", "X-Requested-With": "fetch" };
   if (method !== "GET") headers["X-CSRFToken"] = csrf;
@@ -109,4 +153,62 @@ export function setFieldErrors(form, fields) {
     }
     feedback.textContent = Array.isArray(messages) ? messages.join(" ") : String(messages);
   });
+}
+export const riskBadges = {
+  ON_TRACK: { label: "On Track", style: "text-bg-success" },
+  AT_RISK: { label: "At Risk", style: "text-bg-warning" },
+  CRITICAL: { label: "Critical", style: "text-bg-danger" },
+};
+
+export function renderRiskBadge(element, risk) {
+  const badge = riskBadges[risk.status];
+  element.className = `badge ${badge.style}`;
+  element.textContent = badge.label;
+  element.title = risk.reasons.join(", ");
+}
+
+export function weeklyHoursChart(canvas, message) {
+  let chart;
+  return async () => {
+    try {
+      const { data } = await apiFetch(canvas.dataset.url);
+      canvas.parentElement.hidden = !window.Chart || !data.labels.length;
+      if (canvas.parentElement.hidden) {
+        message.textContent = window.Chart ? "No closed logs to chart yet." : "The chart library could not load.";
+        return;
+      }
+      const styles = getComputedStyle(document.documentElement);
+      canvas.setAttribute("aria-label", data.labels.map((label, index) => (
+        `${label}: ${data.approved[index]} approved hours, ${data.pending[index]} pending hours`
+      )).join(". "));
+      const chartData = {
+        labels: data.labels,
+        datasets: [
+          { label: "Approved", data: data.approved, backgroundColor: styles.getPropertyValue("--risk-ok").trim(), borderRadius: 4 },
+          { label: "Pending", data: data.pending, backgroundColor: styles.getPropertyValue("--risk-warn").trim(), borderRadius: 4 },
+        ],
+      };
+      if (chart) {
+        chart.data = chartData;
+        chart.update();
+      } else {
+        chart = new window.Chart(canvas, {
+          type: "bar",
+          data: chartData,
+          options: {
+            maintainAspectRatio: false,
+            animation: { duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 250 },
+            scales: {
+              x: { grid: { display: false } },
+              y: { beginAtZero: true, grid: { color: styles.getPropertyValue("--bs-border-color").trim() } },
+            },
+            plugins: { legend: { labels: { usePointStyle: true } } },
+          },
+        });
+      }
+      message.textContent = "";
+    } catch (error) {
+      message.textContent = error.message || "Could not load weekly hours.";
+    }
+  };
 }

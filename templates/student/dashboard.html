@@ -4,13 +4,13 @@
 {% block title %}Student Dashboard — OJT Manager{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="h4 mb-0">Student dashboard</h1>
-  <a class="btn btn-outline-secondary btn-sm" href="{% url 'student_logs' %}">My logs</a>
+<div class="workspace-heading">
+  <h1 class="mb-0">Student dashboard</h1>
+  <a class="btn btn-outline-secondary" href="{% url 'student_reports' %}"><i class="bi bi-file-earmark-text me-2" aria-hidden="true"></i>My reports</a>
 </div>
 
 <div class="row g-3">
-  <div class="col-12 col-lg-8">
+  <div class="col-12 col-lg-8 order-lg-1">
     <div
       class="card shadow-sm h-100"
       id="clockWidget"
@@ -20,38 +20,131 @@
       <div class="card-body">
         <div class="d-flex justify-content-between align-items-start mb-3">
           <div>
-            <div class="text-muted small text-uppercase">Time tracker</div>
-            <div class="h5 mb-0" id="clockState">Loading…</div>
+            <h2 class="h5 mb-1"><i class="bi bi-stopwatch me-2" aria-hidden="true"></i>Time tracker</h2>
+            <div class="text-muted" id="clockState" role="status">Loading…</div>
           </div>
           <span class="badge text-bg-secondary" id="clockBadge">—</span>
         </div>
-        <div class="display-6 font-monospace mb-1" id="clockTimer">00:00:00</div>
+        <div class="clock-timer font-monospace mb-2" id="clockTimer">00:00:00</div>
         <p class="text-muted small mb-3" id="clockHelp">Checking your current state…</p>
         <div class="d-flex flex-wrap gap-2">
-          <button type="button" class="btn btn-primary d-none" id="clockInBtn">Clock in</button>
-          <button type="button" class="btn btn-warning d-none" id="clockOutBtn">Clock out</button>
+          <button type="button" class="btn btn-primary btn-lg d-none" id="clockInBtn"><i class="bi bi-play-fill me-1" aria-hidden="true"></i>Clock in</button>
+          <button type="button" class="btn btn-primary btn-lg d-none" id="clockOutBtn"><i class="bi bi-stop-fill me-1" aria-hidden="true"></i>Clock out</button>
         </div>
         <div class="alert alert-danger d-none mt-3 mb-0" id="clockError" role="alert"></div>
       </div>
     </div>
   </div>
-  <div class="col-12 col-lg-4">
-    <div class="card shadow-sm h-100">
+  <div class="col-12 order-lg-3">
+    <div
+      class="card shadow-sm"
+      id="progressCard"
+      data-progress-url="{% url 'api_student_progress' %}">
       <div class="card-body">
-        <div class="text-muted small text-uppercase mb-1">OJT period</div>
-        {% if student.start_date %}
-        <p class="mb-1">
-          {{ student.start_date|date:"M j, Y" }} → {{ student.end_date|date:"M j, Y" }}
-        </p>
-        {% else %}
-        <p class="mb-1 text-muted">Not set</p>
-        {% endif %}
-        <p class="text-muted small mb-0">
-          Logs auto-close at {{ OJT_AUTO_CLOSE_TIME|time:"H:i" }} if you forget to clock out.
-        </p>
+        <div class="d-flex justify-content-between align-items-start gap-3">
+          <div>
+            <h2 class="h5 mb-2">OJT progress</h2>
+            <span id="progressRisk" class="badge {% if risk.status == 'CRITICAL' %}text-bg-danger{% elif risk.status == 'AT_RISK' %}text-bg-warning{% else %}text-bg-success{% endif %}"
+              title="{{ risk.reasons|join:'; ' }}">{{ risk_label }}</span>
+          </div>
+          <div class="text-end">
+            <div class="text-muted small text-uppercase">Completed</div>
+            <div class="h5 mb-0" id="progressPercent">{{ progress.percent|floatformat:1 }}%</div>
+          </div>
+        </div>
+        <div
+          class="progress mt-3"
+          id="progressBarWrap"
+          role="progressbar"
+          aria-label="OJT hours completed"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="{{ progress.percent }}">
+          <div class="progress-bar bg-success" id="progressBar" style="width: {{ progress.percent }}%"></div>
+        </div>
+        <div class="row row-cols-2 row-cols-md-4 g-2 mt-2">
+          <div class="col"><div class="workspace-stat h-100">
+            <div class="small text-muted">Approved hours</div>
+            <div class="fw-semibold"><span id="progressApproved">{{ progress.approved_hours|floatformat:1 }}</span> / {{ progress.required_hours }}</div>
+          </div></div>
+          <div class="col"><div class="workspace-stat h-100">
+            <div class="small text-muted">Pending hours</div>
+            <div class="fw-semibold" id="progressPending">{{ progress.pending_hours|floatformat:1 }}</div>
+          </div></div>
+          <div class="col"><div class="workspace-stat h-100">
+            <div class="small text-muted">Remaining hours</div>
+            <div class="fw-semibold" id="progressRemaining">{{ progress.remaining_hours|floatformat:1 }}</div>
+          </div></div>
+          <div class="col"><div class="workspace-stat h-100">
+            <div class="small text-muted">Days left</div>
+            <div class="fw-semibold" id="progressDaysLeft">{{ progress.days_left }}</div>
+          </div></div>
+        </div>
       </div>
     </div>
   </div>
+  <div class="col-12 col-lg-4 order-lg-2">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <h2 class="h5 mb-3"><i class="bi bi-calendar3 me-2" aria-hidden="true"></i>OJT period</h2>
+        {% if student.start_date %}
+        <p class="fw-semibold mb-2">{{ student.start_date|date:"M j, Y" }} to {{ student.end_date|date:"M j, Y" }}</p>
+        {% else %}
+        <p class="mb-1 text-muted">Not set</p>
+        {% endif %}
+        <p class="text-muted small mb-0">Logs auto-close at {{ OJT_AUTO_CLOSE_TIME|time:"H:i" }} if you forget to clock out.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mt-1">
+  <section class="col-12 col-lg-7">
+    <div class="card shadow-sm h-100"><div class="card-body">
+      <h2 class="h5">Weekly hours</h2>
+      <div class="dashboard-chart">
+        <canvas id="studentHoursChart" data-url="{% url 'api_student_hours_chart' %}"
+          role="img" aria-label="Approved and pending hours by week"></canvas>
+      </div>
+      <p class="text-muted small mb-0" id="studentChartMessage" role="status"></p>
+    </div></div>
+  </section>
+  <section class="col-12 col-lg-5">
+    <div class="card shadow-sm h-100"><div class="card-body">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h5 mb-0">Recent logs</h2><a href="{% url 'student_logs' %}">All logs</a>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for log in recent_logs %}
+          <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+            <span>{{ log.log_date|date:"M j, Y" }}</span>
+            {% include "partials/_status_badge.html" with status=log.status %}
+          </li>
+        {% empty %}<li class="list-group-item px-0 text-muted">No logs yet.</li>{% endfor %}
+      </ul>
+    </div></div>
+  </section>
+  <section class="col-12">
+    <div class="card shadow-sm"><div class="card-body">
+      <div class="d-flex justify-content-between align-items-center">
+        <h2 class="h5 mb-0">Weekly report checklist</h2><a href="{% url 'student_reports' %}">My reports</a>
+      </div>
+      <ul class="list-group list-group-flush mt-2">
+        {% for week in report_weeks %}
+          <li class="list-group-item px-0 d-flex flex-wrap align-items-center gap-2">
+            <strong>Week {{ week.week_number }}</strong>
+            <span class="text-muted">Due <time datetime="{{ week.due_date }}">{{ week.due_date }}</time></span>
+            <span class="ms-auto">
+              {% if week.status == "NOT_SUBMITTED" %}Not submitted
+              {% elif week.status == "UPCOMING" %}Upcoming
+              {% elif week.status == "OVERDUE" %}<span class="badge text-bg-danger">Overdue</span>
+              {% else %}{% include "partials/_status_badge.html" with status=week.status %}{% endif %}
+            </span>
+          </li>
+        {% empty %}<li class="list-group-item px-0 text-muted">No report weeks yet.</li>{% endfor %}
+      </ul>
+    </div></div>
+  </section>
 </div>
 
 <div class="modal fade" id="clockOutModal" tabindex="-1" aria-labelledby="clockOutModalLabel" aria-hidden="true">
@@ -81,7 +174,7 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-warning" id="clockOutSubmit">Submit clock out</button>
+          <button type="submit" class="btn btn-primary" id="clockOutSubmit">Submit clock out</button>
         </div>
       </form>
     </div>

@@ -1,6 +1,6 @@
 # API — OJT Manager
 
-Endpoint contracts are defined in `ARCHITECTURE.md` §9. Phase 2 (enrollment) and Phase 3 (time tracking) are implemented; Phase 4+ endpoints remain planned.
+Endpoint contracts are defined in `ARCHITECTURE.md` §9. Enrollment, time tracking, review and hours, weekly reports, and dashboards are implemented through Phase 6.
 
 All success responses use `{"ok": true, "data": {...}}`; paginated lists add `meta` with `page`, `page_size`, `total`, `total_pages`. Errors use `{"ok": false, "error": {"code", "message", "fields?"}}`.
 
@@ -16,6 +16,36 @@ All success responses use `{"ok": true, "data": {...}}`; paginated lists add `me
 
 Log payload timestamps are Asia/Manila ISO-8601 strings. `duration_minutes` is derived, never stored. `can_edit` is `true` for `REJECTED` logs or `PENDING` logs that were auto-closed.
 
-## Still stubbed
+## Implemented — review & hours
 
-`POST /api/student/reports/` returns `501 not_implemented` until Phase 5.
+| Method & path | Purpose | Body → `data` |
+|---|---|---|
+| `GET /api/student/progress/` | Approved/pending hours, progress, and risk (BR-02, BR-17) | → `{approved_hours, pending_hours, remaining_hours, required_hours, percent, days_left, risk}`. |
+| `GET /api/supervisor/logs/?status=PENDING&student=&from=&to=&page=&page_size=` | Review queue for the supervisor's students | Defaults to `PENDING`, oldest first. → `{logs: [{id, log_date, clock_in, clock_out, duration_minutes, status, auto_closed, task_summary, remarks, reviewed_at, student: {id, name, student_number, company}}]}` + `meta` · `404` foreign student filter · `422` bad filters |
+| `POST /api/supervisor/logs/<id>/approve/` | `PENDING → APPROVED` (BR-08/09) | `{remarks?, clock_out?}` → `{log}` · `422` empty summary / missing or invalid confirmed clock-out · `409 invalid_transition` · `404 not_found` |
+| `POST /api/supervisor/logs/<id>/reject/` | `PENDING → REJECTED` (BR-10) | `{remarks}` (≥5 chars) → `{log}` · `422` short remarks · `409 invalid_transition` · `404 not_found` |
+
+Approving an `auto_closed` log requires `clock_out` on the log's date and not before `clock_in`. Approving replaces prior remarks; rejecting stores the rejection reason. Cross-supervisor log access returns `404`. Only `APPROVED` durations count toward progress; `percent` is capped at 100.
+
+## Implemented — weekly reports
+
+| Method & path | Purpose | Body → `data` |
+|---|---|---|
+| `GET /api/student/reports/` | List the student's report weeks | → `{reports: [...]}` |
+| `POST /api/student/reports/` | Submit a weekly PDF or replace a report marked `REVISE` | Multipart `week_number` and `file` → `201 {report}` · `422` invalid file or week · `409` re-upload blocked |
+| `GET /api/supervisor/reports/?status=&student=&page=&page_size=` | List and filter reports from the supervisor's students | → `{reports: [...]}` + `meta` · `404` foreign student filter |
+| `POST /api/supervisor/reports/<id>/grade/` | Grade a report `PASSED`, `REVISE`, or `FAILED` | `{verdict, feedback?}` → `{report}` · `422` invalid verdict or feedback · `404` foreign report |
+| `GET /reports/<id>/download/` | Download the PDF as the owning student or assigned supervisor | PDF attachment · `404` foreign report |
+
+## Implemented — dashboards and risk
+
+| Method & path | Purpose | Response data |
+|---|---|---|
+| `GET /api/student/hours-chart/?weeks=8` | Approved and pending hours by week | `{labels, approved, pending}` |
+| `GET /api/supervisor/summary/` | Dashboard totals for the supervisor's students | `{students, pending_enrollments, pending_logs, pending_reports, at_risk, critical}` |
+| `GET /api/supervisor/risk-summary/` | Counts by risk status | `{labels, counts}` |
+| `GET /api/supervisor/students/?q=&risk=&enrollment=&sort=&page=` | Search by name or student number, filter, sort, and paginate | `{students: [...]}` + `meta` · `422` invalid filter |
+| `GET /api/supervisor/students/<id>/` | Student profile, progress, and risk | `{student, progress, risk}` · `404` foreign student |
+| `GET /api/supervisor/students/<id>/hours-chart/?weeks=8` | Student's weekly hours | `{labels, approved, pending}` · `404` foreign student |
+
+Risk statuses are `ON_TRACK`, `AT_RISK`, and `CRITICAL`. Risk includes `behind_pct`, `missed_days`, `overdue_reports`, and `reasons`. The table accepts `name`, `-name`, `progress`, or `-progress` for `sort`.

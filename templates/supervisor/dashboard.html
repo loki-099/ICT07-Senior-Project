@@ -1,22 +1,121 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Supervisor Dashboard — OJT Manager{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="h4 mb-0">Supervisor dashboard</h1>
-  <a class="btn btn-outline-primary btn-sm" href="{% url 'supervisor_students' %}">Manage students</a>
+<div class="workspace-heading">
+  <h1 class="mb-0">Supervisor dashboard</h1>
+  <a class="btn btn-outline-primary" href="{% url 'supervisor_students' %}"><i class="bi bi-people me-2" aria-hidden="true"></i>Manage students</a>
 </div>
-<div class="row g-3">
-  <div class="col-12 col-md-4">
+<div class="row g-4 align-items-stretch">
+<section class="col-12 col-xl-8" aria-labelledby="supervisorOverview">
+<h2 id="supervisorOverview" class="h5 mb-3">Overview</h2>
+<div class="row g-3" id="supervisorSummary" data-url="{% url 'api_supervisor_summary' %}">
+  <div class="col-6 col-md-4">
+    <div class="card shadow-sm h-100"><div class="card-body">
+      <div class="text-muted small"><i class="bi bi-people me-1" aria-hidden="true"></i> Students</div>
+      <div class="display-6" data-count="students">—</div>
+    </div></div>
+  </div>
+  <div class="col-6 col-md-4">
     <div class="card shadow-sm h-100">
       <div class="card-body">
-        <div class="text-muted small text-uppercase mb-1">Pending enrollment</div>
-        <div class="display-6 mb-1">{{ pending_enrollments }}</div>
+        <div class="text-muted small"><i class="bi bi-person-plus me-1" aria-hidden="true"></i> Pending enrollment</div>
+        <div class="display-6 mb-1" data-count="pending_enrollments">{{ pending_enrollments }}</div>
         <a class="small" href="{% url 'supervisor_students' %}">Review pending students</a>
       </div>
     </div>
   </div>
+  <div class="col-6 col-md-4">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <div class="text-muted small"><i class="bi bi-clipboard-check me-1" aria-hidden="true"></i> Pending reviews</div>
+        <div class="display-6 mb-1" data-count="pending_logs">{{ pending_reviews }}</div>
+        <a class="small" href="{% url 'supervisor_review' %}">Review student logs</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4">
+    <div class="card shadow-sm h-100"><div class="card-body">
+      <div class="text-muted small"><i class="bi bi-file-earmark-text me-1" aria-hidden="true"></i> Pending reports</div>
+      <div class="display-6" data-count="pending_reports">—</div>
+      <a class="small" href="{% url 'supervisor_reports' %}">Grade reports</a>
+    </div></div>
+  </div>
+  <div class="col-12 col-md-8">
+    <div class="card shadow-sm h-100"><div class="card-body">
+      <div class="text-muted small"><i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i> At risk or critical</div>
+      <div class="display-6" data-count="attention">—</div>
+    </div></div>
+  </div>
 </div>
-<p class="text-muted mt-3 mb-0">The review queue and risk table arrive in later phases.</p>
+</section>
+  <section class="col-12 col-xl-4" aria-labelledby="supervisorRiskHeading">
+    <h2 id="supervisorRiskHeading" class="h5 mb-3">Risk distribution</h2>
+    <div class="card shadow-sm"><div class="card-body">
+      <div class="dashboard-chart dashboard-chart-compact">
+        <canvas id="riskChart" data-url="{% url 'api_supervisor_risk_summary' %}"
+          role="img" aria-label="Student risk distribution"></canvas>
+      </div>
+      <div class="d-flex flex-wrap gap-2 justify-content-center mt-2" id="riskChartFilters" hidden>
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-risk="ON_TRACK" aria-pressed="false">On Track <span class="badge text-bg-success ms-1"></span></button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-risk="AT_RISK" aria-pressed="false">At Risk <span class="badge text-bg-warning ms-1"></span></button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-risk="CRITICAL" aria-pressed="false">Critical <span class="badge text-bg-danger ms-1"></span></button>
+      </div>
+      <p class="small text-muted mb-0" id="riskChartMessage" role="status">Loading risk distribution…</p>
+    </div></div>
+  </section>
+  <section class="col-12" aria-labelledby="studentProgressHeading">
+    <div class="card shadow-sm" id="studentRiskTable" data-url="{% url 'api_supervisor_students' %}">
+      <div class="card-body">
+        <h2 class="h5 mb-3" id="studentProgressHeading">Student progress</h2>
+        <form id="studentRiskFilters" class="row g-2 align-items-end mb-3">
+          <div class="col-12 col-sm">
+            <label class="form-label" for="studentSearch">Name or student number</label>
+            <input class="form-control" id="studentSearch" name="q" type="search" autocomplete="off">
+          </div>
+          <div class="col-6 col-sm-auto">
+            <label class="form-label" for="studentRisk">Risk</label>
+            <select class="form-select" id="studentRisk" name="risk">
+              <option value="">All</option><option value="ON_TRACK">On Track</option>
+              <option value="AT_RISK">At Risk</option><option value="CRITICAL">Critical</option>
+            </select>
+          </div>
+          <div class="col-6 col-sm-auto">
+            <label class="form-label" for="studentSort">Sort</label>
+            <select class="form-select" id="studentSort" name="sort">
+              <option value="name">Name A–Z</option><option value="-name">Name Z–A</option>
+              <option value="-progress">Highest progress</option><option value="progress">Lowest progress</option>
+            </select>
+          </div>
+          <div class="col-auto">
+            <button type="reset" class="btn btn-outline-secondary">Clear filters</button>
+          </div>
+        </form>
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Student progress table">
+          <table class="table table-hover align-middle mb-1">
+            <thead><tr>
+              <th scope="col">Name</th><th scope="col">Student no.</th><th scope="col">Company</th>
+              <th scope="col">Approved hours</th><th scope="col">Progress</th>
+              <th scope="col">Missed days (7d)</th><th scope="col">Overdue reports</th><th scope="col">Risk</th>
+            </tr></thead>
+            <tbody id="studentRiskRows"></tbody>
+          </table>
+        </div>
+        <div class="d-flex justify-content-between align-items-center gap-2 mt-2">
+          <p class="small text-muted mb-0" id="studentRiskMessage" role="status"></p>
+          <div class="btn-group btn-group-sm" role="group" aria-label="Student table pages">
+            <button type="button" class="btn btn-outline-secondary" id="studentPrev" disabled><i class="bi bi-chevron-left me-1" aria-hidden="true"></i>Previous</button>
+            <button type="button" class="btn btn-outline-secondary" id="studentNext" disabled>Next<i class="bi bi-chevron-right ms-1" aria-hidden="true"></i></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script type="module" src="{% static 'js/supervisor_dashboard.js' %}"></script>
 {% endblock %}

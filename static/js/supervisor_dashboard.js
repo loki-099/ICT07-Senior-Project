@@ -1,6 +1,146 @@
-import { apiFetch, setFieldErrors, showToast } from "./common.js";
+import { apiFetch, escapeHtml, riskBadges, setFieldErrors, showToast } from "./common.js";
 
 const modalEl = document.getElementById("enrollModal");
+const table = document.getElementById("studentRiskTable");
+
+if (table) {
+  const filters = document.getElementById("studentRiskFilters");
+  const rows = document.getElementById("studentRiskRows");
+  const message = document.getElementById("studentRiskMessage");
+  const previous = document.getElementById("studentPrev");
+  const next = document.getElementById("studentNext");
+  const riskPicker = document.getElementById("studentRisk");
+  const riskButtons = [...document.querySelectorAll("#riskChartFilters [data-risk]")];
+  let page = 1;
+  let revision = 0;
+  let searchTimer;
+
+  function renderStudent(student) {
+    const risk = riskBadges[student.risk.status];
+    const percent = Math.min(100, Math.max(0, Number(student.percent) || 0));
+    return `<tr>
+      <th scope="row"><a href="${escapeHtml(student.detail_url)}">${escapeHtml(student.name)}</a></th>
+      <td>${escapeHtml(student.student_number)}</td><td>${escapeHtml(student.company)}</td>
+      <td>${escapeHtml(Number(student.approved_hours).toFixed(1))}</td>
+      <td><span>${percent.toFixed(1)}%</span>
+        <div class="progress" role="progressbar" aria-label="Approved progress"
+          aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}">
+          <div class="progress-bar bg-success" style="width:${percent}%"></div>
+        </div>
+      </td>
+      <td>${escapeHtml(student.missed_days)}</td><td>${escapeHtml(student.overdue_reports)}</td>
+      <td><span class="badge ${risk.style}" title="${escapeHtml(student.risk.reasons.join(", "))}">${risk.label}</span></td>
+    </tr>`;
+  }
+
+  async function loadStudents(targetPage) {
+    clearTimeout(searchTimer);
+    const request = ++revision;
+    const query = new URLSearchParams(new FormData(filters));
+    query.set("page", targetPage);
+    riskButtons.forEach((button) => {
+      button.setAttribute("aria-pressed", String(button.dataset.risk === riskPicker.value));
+    });
+    previous.disabled = next.disabled = true;
+    message.textContent = "Loading students…";
+    try {
+      const { data, meta } = await apiFetch(`${table.dataset.url}?${query}`);
+      if (request !== revision) return;
+      rows.innerHTML = data.students.map(renderStudent).join("");
+      page = meta.page;
+      previous.disabled = page <= 1;
+      next.disabled = page >= meta.total_pages;
+      message.textContent = meta.total
+        ? `Page ${page} of ${meta.total_pages} · ${meta.total} students`
+        : "No students match the filters.";
+    } catch (error) {
+      if (request !== revision) return;
+      rows.replaceChildren();
+      message.textContent = error.message || "Could not load students.";
+    }
+  }
+
+  filters.elements.q.addEventListener("input", () => {
+    clearTimeout(searchTimer);
+    revision++;
+    previous.disabled = next.disabled = true;
+    searchTimer = setTimeout(() => loadStudents(1), 300);
+  });
+  filters.addEventListener("change", (event) => {
+    if (event.target.matches("select")) loadStudents(1);
+  });
+  filters.addEventListener("submit", (event) => {
+    event.preventDefault();
+    loadStudents(1);
+  });
+  filters.addEventListener("reset", () => setTimeout(() => loadStudents(1), 0));
+  riskButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      riskPicker.value = riskPicker.value === button.dataset.risk ? "" : button.dataset.risk;
+      loadStudents(1);
+      riskPicker.focus();
+    });
+  });
+  previous.addEventListener("click", () => loadStudents(page - 1));
+  next.addEventListener("click", () => loadStudents(page + 1));
+  loadStudents(1);
+  loadSummary();
+  loadRiskChart();
+}
+
+async function loadSummary() {
+  const container = document.getElementById("supervisorSummary");
+  try {
+    const { data } = await apiFetch(container.dataset.url);
+    data.attention = data.at_risk + data.critical;
+    container.querySelectorAll("[data-count]").forEach((item) => {
+      item.textContent = data[item.dataset.count];
+    });
+  } catch (error) {
+    showToast(error.message || "Could not load dashboard totals.", "danger");
+  }
+}
+
+async function loadRiskChart() {
+  const canvas = document.getElementById("riskChart");
+  const message = document.getElementById("riskChartMessage");
+  const filterList = document.getElementById("riskChartFilters");
+  try {
+    const { data } = await apiFetch(canvas.dataset.url);
+    filterList.querySelectorAll(".badge").forEach((badge, index) => {
+      badge.textContent = data.counts[index];
+    });
+    filterList.hidden = false;
+    const hasStudents = data.counts.some((count) => count > 0);
+    canvas.parentElement.hidden = !window.Chart || !hasStudents;
+    message.textContent = hasStudents ? "" : "No students to chart yet.";
+    if (canvas.parentElement.hidden) return;
+    const styles = getComputedStyle(document.documentElement);
+    new window.Chart(canvas, {
+      type: "doughnut",
+      data: {
+        labels: data.labels,
+        datasets: [{
+          data: data.counts,
+          borderColor: styles.getPropertyValue("--surface").trim(),
+          borderWidth: 3,
+          backgroundColor: ["--risk-ok", "--risk-warn", "--risk-crit"].map(
+            (color) => styles.getPropertyValue(color).trim()
+          ),
+        }],
+      },
+      options: {
+        maintainAspectRatio: false,
+        animation: { duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 250 },
+        cutout: "72%",
+        plugins: { legend: { display: false } },
+      },
+    });
+  } catch (error) {
+    canvas.parentElement.hidden = true;
+    message.textContent = error.message || "Could not load the risk distribution.";
+  }
+}
 
 if (modalEl) {
   const modal = new bootstrap.Modal(modalEl);
@@ -96,7 +236,7 @@ if (modalEl) {
       button.dataset.end = student.end_date || "";
       button.dataset.url = button.dataset.url.replace(/\/enroll\/$/, "/dates/");
       button.textContent = "Edit dates";
-      button.classList.remove("btn-primary");
+      button.classList.remove("btn-outline-primary");
       button.classList.add("btn-outline-secondary");
       if (wasPending && pendingCount) {
         const current = Number.parseInt(pendingCount.textContent, 10) || 0;

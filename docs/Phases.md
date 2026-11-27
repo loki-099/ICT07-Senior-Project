@@ -14,8 +14,8 @@ Use this as the single basis for development status. Do not start a phase until 
 | 1 | Accounts & RBAC | PRD §10 #1–2 | `[x]` |
 | 2 | Enrollment | PRD §10 #3 | `[x]` |
 | 3 | Time tracking | PRD §10 #4–6 | `[x]` |
-| 4 | Review & hours | PRD §10 #7–8 | `[ ]` |
-| 5 | Reports | PRD §10 #9–10 | `[ ]` |
+| 4 | Review & hours | PRD §10 #7–8 | `[x]` |
+| 5 | Reports | PRD §10 #9–10 | `[x]` |
 | 6 | Dashboards & risk | PRD §10 #11 | `[ ]` |
 | 7 | Hardening | PRD §10 #12–13, #15 | `[ ]` |
 | 8 | Exports | PRD §10 #14 | `[ ]` |
@@ -115,12 +115,14 @@ Use this as the single basis for development status. Do not start a phase until 
 **Goal:** supervisor approve/reject with a strict state machine, and ORM hour aggregation.
 
 **Tasks**
-- [ ] `app/tracking/services/review.py` — add `approve()` (BR-08/09), `reject()` (remarks ≥ 5); `student_edit_summary()` already landed in Phase 3; all transitions per ARCHITECTURE §6.4; invalid → `409`.
-- [ ] `app/tracking/services/hours.py` — `hours_summary()` and `weekly_hours()` via `ExpressionWrapper`/`Sum(filter=...)`, no stored durations; progress capped at 100 (BR-02).
-- [ ] `app/tracking/api_supervisor.py` — `GET /api/supervisor/logs/`, `POST .../logs/<id>/approve/`, `POST .../logs/<id>/reject/`.
-- [ ] `app/tracking/api_student.py` — `GET /api/student/progress/`.
-- [ ] `templates/supervisor/review.html` + `static/js/supervisor_review.js` (queue, approve/reject modals, confirmed clock-out for auto-closed, remove row on success).
-- [ ] Tests: state machine incl. invalid transitions; auto-closed approval requires clock_out; empty-summary approval blocked; hours mixed statuses + percent capping; acceptance #7–8.
+- [x] `app/tracking/services/review.py` — add `approve()` (BR-08/09), `reject()` (remarks ≥ 5); `student_edit_summary()` already landed in Phase 3; all transitions per ARCHITECTURE §6.4; invalid → `409`.
+- [x] `app/tracking/services/hours.py` — `hours_summary()` and `weekly_hours()` via `ExpressionWrapper`/`Sum(filter=...)`, no stored durations; progress capped at 100 (BR-02).
+- [x] `app/tracking/api_supervisor.py` — `GET /api/supervisor/logs/`, `POST .../logs/<id>/approve/`, `POST .../logs/<id>/reject/`.
+- [x] `app/tracking/api_student.py` — `GET /api/student/progress/`.
+- [x] `templates/supervisor/review.html` + `static/js/supervisor_review.js` (queue, approve/reject modals, confirmed clock-out for auto-closed, remove row on success).
+- [x] `templates/student/dashboard.html` + `static/js/student_dashboard.js` — minimal progress card (bar, approved/pending/remaining, days left); chart/risk deferred to Phase 6.
+- [x] Supervisor dashboard pending-review card, `/supervisor/logs/` page route, and sidebar link.
+- [x] Tests: state machine incl. invalid transitions; auto-closed approval requires clock_out; empty-summary approval blocked; hours mixed statuses + percent capping; acceptance #7–8.
 
 **Done when:** PRD §10 #7–8 pass.
 
@@ -133,15 +135,15 @@ Use this as the single basis for development status. Do not start a phase until 
 **Goal:** secure weekly PDF upload, private storage, grading, and permission-checked download.
 
 **Tasks**
-- [ ] `app/reports/models.py` — `WeeklyReport` + unique `(student, week_number)`, `week_number >= 1`, indexes.
-- [ ] `app/reports/storage.py` — `PrivateFileSystemStorage` (`PRIVATE_MEDIA_ROOT`, no `base_url`); `report_upload_path()` → `reports/<student_id>/week-<n>-<uuid4hex>.pdf`.
-- [ ] `app/reports/validators.py` — ordered pipeline: extension → ≤5 MB → magic bytes + `filetype` MIME → `pypdf` parse (≥1 page, not encrypted) → week validity (FR-W2/BR-14).
-- [ ] `app/reports/api_student.py` — `GET /api/student/reports/`, `POST /api/student/reports/` (multipart; re-upload only when REVISE; delete old file via `transaction.on_commit`).
-- [ ] `app/reports/api_supervisor.py` — `GET /api/supervisor/reports/`, `POST .../reports/<id>/grade/` (BR-16).
-- [ ] `app/reports/views.py` — `GET /reports/<id>/download/` owner-or-supervisor check (foreign → 404), `as_attachment`, `nosniff`, audit event.
-- [ ] `templates/student/reports.html` + `static/js/student_reports.js` (week grid, client checks, FormData POST, in-place row update).
-- [ ] `templates/supervisor/reports.html` + `static/js/supervisor_reports.js` (filter, download, grade modal).
-- [ ] Tests: valid PDF accepted; renamed `.exe` → 422; 6 MB → 422; corrupt/encrypted → 422; wrong week; re-upload rules; random filename under `private_media`; download permissions; acceptance #9–10.
+- [x] `app/reports/models.py` — `WeeklyReport` + unique `(student, week_number)`, `week_number >= 1`, indexes.
+- [x] `app/reports/storage.py` — `PrivateFileSystemStorage` (`PRIVATE_MEDIA_ROOT`, no `base_url`); `report_upload_path()` → `reports/<student_id>/week-<n>-<uuid4hex>.pdf`.
+- [x] `app/reports/validators.py` — ordered pipeline: extension → ≤5 MB → magic bytes + `filetype` MIME → `pypdf` parse (≥1 page, not encrypted) → week validity (FR-W2/BR-14).
+- [x] `app/reports/api_student.py` — `GET /api/student/reports/`, `POST /api/student/reports/` (multipart; re-upload only when REVISE; delete old file via `transaction.on_commit`).
+- [x] `app/reports/api_supervisor.py` — `GET /api/supervisor/reports/`, `POST .../reports/<id>/grade/` (BR-16).
+- [x] `app/reports/views.py` — `GET /reports/<id>/download/` owner-or-supervisor check (foreign → 404), `as_attachment`, `nosniff`, audit event.
+- [x] `templates/student/reports.html` + `static/js/student_reports.js` (week grid, client checks, FormData POST, in-place row update).
+- [x] `templates/supervisor/reports.html` + `static/js/supervisor_reports.js` (filter, download, grade modal).
+- [x] Tests: valid PDF accepted; renamed `.exe` → 422; 6 MB → 422; corrupt/encrypted → 422; wrong week; re-upload rules; random filename under `private_media`; download permissions; acceptance #9–10.
 
 **Done when:** PRD §10 #9–10 pass.
 
@@ -154,13 +156,13 @@ Use this as the single basis for development status. Do not start a phase until 
 **Goal:** computed risk, Chart.js data, and the AJAX supervisor student table.
 
 **Tasks**
-- [ ] `app/tracking/services/risk.py` — `RiskResult` + `compute_risk()` exactly per PRD §6 (credited hours = approved+pending; weekday pace; missed days; overdue reports; thresholds; edge cases); accept pre-fetched `logged_dates`/`report_weeks` to avoid queries.
-- [ ] `app/tracking/api_student.py` — `GET /api/student/hours-chart/`.
-- [ ] `app/tracking/api_supervisor.py` — `GET /api/supervisor/summary/`, `GET .../risk-summary/`, `GET .../students/` (search/risk filter/sort/pagination, one annotated query, no N+1), `GET .../students/<id>/`, `GET .../students/<id>/hours-chart/`.
-- [ ] Student dashboard: progress bar, stat cards, recent logs, report checklist; `student_dashboard.js` chart.
-- [ ] Supervisor dashboard: cards, doughnut, AJAX table; `supervisor_dashboard.js` (debounced search, risk filter, sort, pagination).
-- [ ] `templates/supervisor/student_detail.html` + `static/js/supervisor_student_detail.js` (profile, progress, risk reasons, chart, logs).
-- [ ] Tests: risk boundary table (10/25 %, 2/4 days, 1/2 reports), not-started, completed; `assertNumQueries` constant w.r.t. student count; acceptance #11.
+- [x] `app/tracking/services/risk.py` — `RiskResult` + `compute_risk()` exactly per PRD §6 (credited hours = approved+pending; weekday pace; missed days; overdue reports; thresholds; edge cases); accept pre-fetched `logged_dates`/`report_weeks` to avoid queries.
+- [x] `app/tracking/api_student.py` — `GET /api/student/hours-chart/`.
+- [x] `app/tracking/api_supervisor.py` — `GET /api/supervisor/summary/`, `GET .../risk-summary/`, `GET .../students/` (search/risk filter/sort/pagination, one annotated query, no N+1), `GET .../students/<id>/`, `GET .../students/<id>/hours-chart/`.
+- [x] Student dashboard: progress bar, stat cards, recent logs, report checklist; `student_dashboard.js` chart.
+- [x] Supervisor dashboard: cards, doughnut, AJAX table; `supervisor_dashboard.js` (debounced search, risk filter, sort, pagination).
+- [x] `templates/supervisor/student_detail.html` + `static/js/supervisor_student_detail.js` (profile, progress, risk reasons, chart, logs).
+- [x] Tests: risk boundary table (10/25 %, 2/4 days, 1/2 reports), not-started, completed; `assertNumQueries` constant w.r.t. student count; acceptance #11.
 
 **Done when:** PRD §10 #11 passes.
 

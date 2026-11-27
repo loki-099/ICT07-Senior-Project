@@ -1,3 +1,5 @@
+from dataclasses import asdict
+
 from django.utils import timezone
 from django.views.decorators.http import (
     require_GET,
@@ -17,8 +19,10 @@ from app.core.http import (
 )
 from app.tracking.models import DailyLog
 from app.tracking.services import clock as clock_service
+from app.tracking.services import hours as hours_service
 from app.tracking.services.autoclose import close_stale_logs
 from app.tracking.services.review import is_editable, student_edit_summary
+from app.tracking.services.risk import progress_with_risk
 
 
 def _student(request):
@@ -72,6 +76,25 @@ def clock_status(request):
             "server_time": clock_service.server_now().isoformat(),
         }
     )
+
+
+@require_GET
+@require_active_enrollment
+@handle_domain_errors
+def progress(request):
+    student = _student(request)
+    close_stale_logs(student, clock_service.server_now())
+    data, risk = progress_with_risk(student)
+    return json_ok({**data, "risk": asdict(risk)})
+
+
+@require_GET
+@require_active_enrollment
+@handle_domain_errors
+def hours_chart(request):
+    student = _student(request)
+    close_stale_logs(student, clock_service.server_now())
+    return json_ok(hours_service.hours_chart(student, request.GET.get("weeks")))
 
 
 @require_POST

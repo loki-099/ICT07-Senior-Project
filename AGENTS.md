@@ -1,6 +1,6 @@
 # AGENTS.md — OJT Manager
 
-Django 4.2 + MySQL 8 OJT/internship tracker. **Only `docs/` exists so far** — no app code, no manifests yet. Scaffold from the docs; don't invent structure.
+Django 4.2 + MySQL 8 OJT/internship tracker.
 
 ## Source of truth
 

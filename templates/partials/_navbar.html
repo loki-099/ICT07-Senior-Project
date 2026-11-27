@@ -1,34 +1,69 @@
-<nav class="navbar navbar-expand-lg bg-white border-bottom sticky-top">
-  <div class="container-fluid">
-    <a class="navbar-brand fw-semibold" href="{% url 'home' %}">OJT Manager</a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar" aria-controls="mobileSidebar" aria-label="Toggle navigation">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="d-none d-lg-flex align-items-center gap-3 ms-auto">
-      {% if request.user.is_authenticated %}
-      <span class="text-muted small">
-        {{ request.user.get_full_name|default:request.user.username }}{% if request.user.role %} · {{ request.user.get_role_display }}{% endif %}
-      </span>
-      <form method="post" action="{% url 'logout' %}" class="m-0">
-        {% csrf_token %}
-        <button class="btn btn-outline-secondary btn-sm" type="submit">Log out</button>
-      </form>
-      {% endif %}
-    </div>
-  </div>
-</nav>
-<div class="offcanvas offcanvas-start" tabindex="-1" id="mobileSidebar" aria-labelledby="mobileSidebarLabel">
-  <div class="offcanvas-header">
-    <h5 class="offcanvas-title" id="mobileSidebarLabel">OJT Manager</h5>
-    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-  </div>
-  <div class="offcanvas-body">
-    {% include "partials/_sidebar.html" %}
+<header class="navbar workspace-navbar border-bottom sticky-top">
+  <div class="container-fluid workspace-container flex-nowrap gap-2">
     {% if request.user.is_authenticated %}
-    <form method="post" action="{% url 'logout' %}" class="mt-3">
-      {% csrf_token %}
-      <button class="btn btn-outline-secondary btn-sm w-100" type="submit">Log out</button>
-    </form>
+    <button class="btn btn-outline-secondary btn-sm d-lg-none" type="button"
+      data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar" aria-controls="mobileSidebar" aria-label="Open navigation">
+      <i class="bi bi-list" aria-hidden="true"></i>
+    </button>
+    {% endif %}
+    <a class="navbar-brand text-nowrap d-inline-flex align-items-center gap-2" href="{% url 'home' %}">
+      <span class="workspace-icon" aria-hidden="true"><i class="bi bi-journal-check"></i></span>
+      OJT Manager
+    </a>
+    {% if request.user.is_authenticated %}
+    <button class="btn btn-outline-secondary btn-sm workspace-search d-flex align-items-center justify-content-between gap-3 ms-auto"
+      type="button" data-bs-toggle="modal" data-bs-target="#workspaceSearch" aria-keyshortcuts="Control+K Meta+K">
+      <span><i class="bi bi-search me-1" aria-hidden="true"></i> Search<span class="d-none d-sm-inline"> pages</span></span>
+      <kbd class="d-none d-md-inline" id="workspaceShortcut">Ctrl K</kbd>
+    </button>
+    <div class="dropdown workspace-account d-none d-lg-block ms-2">
+      <button class="btn btn-sm d-flex align-items-center gap-2 dropdown-toggle" data-bs-toggle="dropdown"
+        type="button" aria-expanded="false">
+        <span class="workspace-avatar" aria-hidden="true">{{ request.user.get_full_name|default:request.user.username|slice:":1"|upper }}</span>
+        <span class="text-truncate" style="max-width: 160px">{{ request.user.get_full_name|default:request.user.username }}</span>
+      </button>
+      <div class="dropdown-menu dropdown-menu-end">
+        <span class="dropdown-header">{{ request.user.get_role_display }}</span>
+        <form method="post" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button class="dropdown-item" type="submit"><i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>Log out</button>
+        </form>
+      </div>
+    </div>
     {% endif %}
   </div>
+</header>
+{% if request.user.is_authenticated %}
+<div class="offcanvas offcanvas-start" tabindex="-1" id="mobileSidebar" aria-labelledby="mobileSidebarLabel">
+  <div class="offcanvas-header border-bottom">
+    <h2 class="offcanvas-title h5" id="mobileSidebarLabel">OJT Manager</h2>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column gap-4">
+    {% include "partials/_sidebar.html" %}
+    <div class="mt-auto">
+      <p class="mb-2 small text-muted">{{ request.user.get_full_name|default:request.user.username }} · {{ request.user.get_role_display }}</p>
+      <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button class="btn btn-outline-secondary w-100" type="submit"><i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>Log out</button>
+      </form>
+    </div>
+  </div>
 </div>
+<div class="modal fade" id="workspaceSearch" tabindex="-1" aria-labelledby="workspaceSearchLabel">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="workspaceSearchLabel">Find a page</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <label for="workspaceSearchInput" class="visually-hidden">Search pages</label>
+        <input class="form-control mb-3" type="search" id="workspaceSearchInput" autocomplete="off" placeholder="Search pages">
+        {% include "partials/_sidebar.html" with search_navigation=True %}
+        <p id="workspaceSearchEmpty" role="status" class="text-muted mb-0" hidden>No pages match your search.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}

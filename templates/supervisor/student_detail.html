@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Student detail — OJT Manager{% endblock %}
+{% block content %}
+<div id="studentDetail" data-url="{% url 'api_supervisor_student_detail' student.pk %}">
+  <a href="{% url 'supervisor_dashboard' %}"><i class="bi bi-arrow-left me-2" aria-hidden="true"></i>Back to dashboard</a>
+  <h1 class="h3 mt-2">{{ student.user.get_full_name|default:student.user.username }}</h1>
+  <p class="text-muted">{{ student.student_number }} · {{ student.program }} · {{ student.host_company }}</p>
+  <dl class="row">
+    <dt class="col-sm-3">Enrollment</dt><dd class="col-sm-9">{{ student.get_enrollment_status_display }}</dd>
+    <dt class="col-sm-3">OJT dates</dt>
+    <dd class="col-sm-9">{{ student.start_date|date:"M j, Y"|default:"—" }} to {{ student.end_date|date:"M j, Y"|default:"—" }}</dd>
+  </dl>
+  <div class="row g-3">
+    <section class="col-12 col-lg-5">
+      <div class="card shadow-sm h-100"><div class="card-body">
+        <h2 class="h5">Progress and risk</h2>
+        <p id="detailProgressText" role="status">Loading progress…</p>
+        <div id="detailProgress" class="progress mb-3" role="progressbar" aria-label="Approved progress"
+          aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="progress-bar bg-success"></div>
+        </div>
+        <span id="detailRisk" class="badge"></span>
+        <ul id="detailRiskReasons" class="mt-2 mb-0"></ul>
+      </div></div>
+    </section>
+    <section class="col-12 col-lg-7">
+      <div class="card shadow-sm h-100"><div class="card-body">
+        <h2 class="h5">Weekly hours</h2>
+        <div class="dashboard-chart">
+          <canvas id="detailHoursChart" data-url="{% url 'api_supervisor_student_hours_chart' student.pk %}"
+            role="img" aria-label="Approved and pending hours by week"></canvas>
+        </div>
+        <p class="text-muted small mb-0" id="detailChartMessage" role="status"></p>
+      </div></div>
+    </section>
+    <section class="col-12 col-lg-7">
+      <div class="card shadow-sm"><div class="card-body">
+        <h2 class="h5">Recent logs</h2>
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Recent logs table"><table class="table align-middle mb-0">
+          <thead><tr><th>Date</th><th>Task summary</th><th>Status</th></tr></thead>
+          <tbody>
+          {% for log in recent_logs %}
+            <tr><td>{{ log.log_date|date:"M j, Y" }}</td><td>{{ log.task_summary|default:"—" }}</td>
+              <td>{% include "partials/_status_badge.html" with status=log.status %}</td></tr>
+          {% empty %}<tr><td colspan="3" class="text-muted">No logs yet.</td></tr>{% endfor %}
+          </tbody>
+        </table></div>
+      </div></div>
+    </section>
+    <section class="col-12 col-lg-5">
+      <div class="card shadow-sm"><div class="card-body">
+        <h2 class="h5">Weekly reports</h2>
+        <ul class="list-group list-group-flush">
+        {% for week in report_weeks %}
+          <li class="list-group-item px-0">
+            <div class="d-flex justify-content-between gap-2">
+              <span>Week {{ week.week_number }} · due {{ week.due_date }}</span>
+              {% if week.report_id %}<a href="{% url 'reports_download' week.report_id %}">Download</a>{% endif %}
+            </div>
+            {% if week.status == "NOT_SUBMITTED" %}Not submitted
+            {% elif week.status == "UPCOMING" %}Upcoming
+            {% elif week.status == "OVERDUE" %}<span class="badge text-bg-danger">Overdue</span>
+            {% else %}{% include "partials/_status_badge.html" with status=week.status %}{% endif %}
+            {% if week.feedback %}<div class="text-muted">{{ week.feedback }}</div>{% endif %}
+          </li>
+        {% empty %}<li class="list-group-item px-0 text-muted">No report weeks yet.</li>{% endfor %}
+        </ul>
+      </div></div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block page_js %}
+<script type="module" src="{% static 'js/supervisor_student_detail.js' %}"></script>
+{% endblock %}

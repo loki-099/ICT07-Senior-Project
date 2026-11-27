@@ -1,14 +1,20 @@
-<nav class="nav flex-column gap-1 px-2">
+{% with page=request.resolver_match.url_name %}
+<nav class="nav flex-column gap-1 workspace-nav" aria-label="{% if search_navigation %}Search results{% else %}Workspace{% endif %}">
   {% if request.user.is_student %}
-  <a class="nav-link" href="{% url 'student_dashboard' %}">Dashboard</a>
-  <a class="nav-link" href="{% url 'student_pending' %}">Enrollment</a>
-  <a class="nav-link" href="{% url 'student_logs' %}">My Logs</a>
-  <span class="nav-link disabled">Reports (Phase 5)</span>
+    {% if request.user.student_profile.enrollment_status == "PENDING" %}
+    <a class="nav-link{% if page == 'student_pending' %} active{% endif %}" {% if page == 'student_pending' %}aria-current="page"{% endif %} href="{% url 'student_pending' %}"><i class="bi bi-hourglass-split me-2" aria-hidden="true"></i>Enrollment</a>
+    {% else %}
+    <a class="nav-link{% if page == 'student_dashboard' %} active{% endif %}" {% if page == 'student_dashboard' %}aria-current="page"{% endif %} href="{% url 'student_dashboard' %}"><i class="bi bi-grid me-2" aria-hidden="true"></i>Dashboard</a>
+    <a class="nav-link{% if page == 'student_logs' %} active{% endif %}" {% if page == 'student_logs' %}aria-current="page"{% endif %} href="{% url 'student_logs' %}"><i class="bi bi-clock-history me-2" aria-hidden="true"></i>My logs</a>
+    <a class="nav-link{% if page == 'student_reports' %} active{% endif %}" {% if page == 'student_reports' %}aria-current="page"{% endif %} href="{% url 'student_reports' %}"><i class="bi bi-file-earmark-text me-2" aria-hidden="true"></i>My reports</a>
+    {% endif %}
   {% elif request.user.is_supervisor %}
-  <a class="nav-link" href="{% url 'supervisor_dashboard' %}">Dashboard</a>
-  <a class="nav-link" href="{% url 'supervisor_students' %}">Students</a>
-  <span class="nav-link disabled">Review (Phase 4)</span>
+    <a class="nav-link{% if page == 'supervisor_dashboard' %} active{% endif %}" {% if page == 'supervisor_dashboard' %}aria-current="page"{% endif %} href="{% url 'supervisor_dashboard' %}"><i class="bi bi-grid me-2" aria-hidden="true"></i>Dashboard</a>
+    <a class="nav-link{% if page == 'supervisor_students' or page == 'supervisor_student_detail' %} active{% endif %}" {% if page == 'supervisor_students' %}aria-current="page"{% elif page == 'supervisor_student_detail' %}aria-current="location"{% endif %} href="{% url 'supervisor_students' %}"><i class="bi bi-people me-2" aria-hidden="true"></i>Students</a>
+    <a class="nav-link{% if page == 'supervisor_review' %} active{% endif %}" {% if page == 'supervisor_review' %}aria-current="page"{% endif %} href="{% url 'supervisor_review' %}"><i class="bi bi-clipboard-check me-2" aria-hidden="true"></i>Review queue</a>
+    <a class="nav-link{% if page == 'supervisor_reports' %} active{% endif %}" {% if page == 'supervisor_reports' %}aria-current="page"{% endif %} href="{% url 'supervisor_reports' %}"><i class="bi bi-file-earmark-text me-2" aria-hidden="true"></i>Reports</a>
   {% elif request.user.is_authenticated %}
-  <a class="nav-link" href="/admin/">Django admin</a>
+    <a class="nav-link" href="{% url 'admin:index' %}"><i class="bi bi-gear me-2" aria-hidden="true"></i>Django admin</a>
   {% endif %}
 </nav>
+{% endwith %}

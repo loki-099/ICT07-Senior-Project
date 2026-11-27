@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Review queue — OJT Manager{% endblock %}
+
+{% block content %}
+<div class="workspace-heading">
+  <div>
+    <h1 class="h4 mb-1">Review queue</h1>
+    <p class="text-muted small mb-0">Approve or reject student logs. Only approved hours count toward progress.</p>
+  </div>
+  <span class="badge text-bg-warning align-self-center" id="reviewPendingCount">{{ pending_reviews }} pending</span>
+</div>
+
+<div class="card shadow-sm mb-3">
+  <div class="card-body">
+    <form id="reviewFilters" class="row g-2 align-items-end">
+      <div class="col-12 col-xl-3">
+        <label class="form-label small" for="filterStudent">Student</label>
+        <select class="form-select form-select-sm" id="filterStudent" name="student">
+          <option value="">All students</option>
+          {% for student in students %}
+          <option value="{{ student.pk }}">{{ student.user.get_full_name|default:student.user.username }} ({{ student.student_number }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-3 col-xl-2">
+        <label class="form-label small" for="filterFrom">From</label>
+        <input type="date" class="form-control form-control-sm" id="filterFrom" name="from">
+      </div>
+      <div class="col-6 col-md-3 col-xl-2">
+        <label class="form-label small" for="filterTo">To</label>
+        <input type="date" class="form-control form-control-sm" id="filterTo" name="to">
+      </div>
+      <div class="col-6 col-md-3 col-xl-2">
+        <label class="form-label small" for="filterStatus">Status</label>
+        <select class="form-select form-select-sm" id="filterStatus" name="status">
+          <option value="PENDING" selected>Pending</option>
+          <option value="APPROVED">Approved</option>
+          <option value="REJECTED">Rejected</option>
+          <option value="ALL">All</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-3 d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Apply</button>
+        <button type="reset" class="btn btn-outline-secondary btn-sm">Clear</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="alert alert-danger d-none" id="reviewAlert" role="alert"></div>
+
+<div class="card shadow-sm">
+  <div class="table-responsive" tabindex="0" role="region" aria-label="Log review queue">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th scope="col">Date</th>
+          <th scope="col">Student</th>
+          <th scope="col">Hours</th>
+          <th scope="col">Status</th>
+          <th scope="col">Summary</th>
+          <th scope="col" class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody
+        id="reviewRows"
+        data-logs-url="{% url 'api_supervisor_logs' %}"
+        data-approve-url-template="{% url 'api_supervisor_log_approve' 0 %}"
+        data-reject-url-template="{% url 'api_supervisor_log_reject' 0 %}">
+        <tr>
+          <td colspan="6" class="text-center text-muted py-4">Loading…</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span class="text-muted small" id="reviewMeta" role="status"></span>
+    <div class="btn-group btn-group-sm" role="group" aria-label="Review pagination">
+      <button type="button" class="btn btn-outline-secondary" id="reviewPrev" disabled>Previous</button>
+      <button type="button" class="btn btn-outline-secondary" id="reviewNext" disabled>Next</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="approveModal" tabindex="-1" aria-labelledby="approveModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form id="approveForm" novalidate>
+        <div class="modal-header">
+          <h2 class="modal-title fs-5" id="approveModalLabel">Approve log</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="text-muted small mb-3" id="approveContext"></p>
+          <div class="mb-3">
+            <div class="text-muted small text-uppercase mb-1">Task summary</div>
+            <div class="border rounded p-2 small" id="approveSummary"></div>
+          </div>
+          <div class="d-none" id="approveClockWrap">
+            <label class="form-label" for="approveClockOut">Confirmed clock-out</label>
+            <input type="datetime-local" class="form-control" id="approveClockOut" name="clock_out">
+            <div class="form-text">Auto-closed logs need a confirmed clock-out on the log's date.</div>
+            <div class="invalid-feedback" data-error-for="clock_out"></div>
+          </div>
+          <div class="mt-3">
+            <label class="form-label" for="approveRemarks">Remarks (optional)</label>
+            <textarea class="form-control" id="approveRemarks" name="remarks" rows="3" maxlength="2000"></textarea>
+            <div class="invalid-feedback" data-error-for="remarks"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-success" id="approveSubmit">Approve</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="rejectModal" tabindex="-1" aria-labelledby="rejectModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form id="rejectForm" novalidate>
+        <div class="modal-header">
+          <h2 class="modal-title fs-5" id="rejectModalLabel">Reject log</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="text-muted small mb-3" id="rejectContext"></p>
+          <label class="form-label" for="rejectRemarks">Reason for rejection</label>
+          <textarea class="form-control" id="rejectRemarks" name="remarks" rows="4" minlength="5" maxlength="2000" required></textarea>
+          <div class="form-text">At least 5 characters. The student can edit and resubmit.</div>
+          <div class="invalid-feedback" data-error-for="remarks"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-danger" id="rejectSubmit">Reject</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script type="module" src="{% static 'js/supervisor_review.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Reports grading — OJT Manager{% endblock %}
+
+{% block content %}
+<div class="workspace-heading">
+  <div>
+    <h1 class="h4 mb-1">Reports grading</h1>
+    <p class="text-muted small mb-0">Download and grade weekly PDF reports from your students.</p>
+  </div>
+  <span class="badge text-bg-primary align-self-center" id="reportsCount">Loading…</span>
+</div>
+
+<!-- Filters -->
+<div class="card shadow-sm mb-3">
+  <div class="card-body">
+    <form id="reportsFilters" class="row g-2 align-items-end">
+      <div class="col-12 col-md-4">
+        <label class="form-label small" for="filterStudent">Student</label>
+        <select class="form-select form-select-sm" id="filterStudent" name="student">
+          <option value="">All students</option>
+          {% for student in students %}
+          <option value="{{ student.pk }}">{{ student.user.get_full_name|default:student.user.username }} ({{ student.student_number }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-md-3">
+        <label class="form-label small" for="filterStatus">Status</label>
+        <select class="form-select form-select-sm" id="filterStatus" name="status">
+          <option value="ALL">All statuses</option>
+          <option value="SUBMITTED">Submitted</option>
+          <option value="PASSED">Passed</option>
+          <option value="REVISE">Revise</option>
+          <option value="FAILED">Failed</option>
+        </select>
+      </div>
+      <div class="col-auto d-flex gap-2">
+        <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+        <button type="reset" class="btn btn-outline-secondary btn-sm">Clear</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="alert alert-danger d-none" id="reportsAlert" role="alert"></div>
+
+<div class="card shadow-sm">
+  <div class="table-responsive" tabindex="0" role="region" aria-label="Reports grading table">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th scope="col">Student</th>
+          <th scope="col">Week</th>
+          <th scope="col">Uploaded</th>
+          <th scope="col">Status</th>
+          <th scope="col">Feedback</th>
+          <th scope="col" class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody
+        id="reportsRows"
+        data-list-url="{% url 'api_supervisor_reports_list' %}"
+        data-grade-url-template="{% url 'api_supervisor_reports_grade' 0 %}">
+        <tr>
+          <td colspan="6" class="text-center text-muted py-4">Loading…</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span class="text-muted small" id="reportsMeta" role="status"></span>
+    <div class="btn-group btn-group-sm" role="group" aria-label="Reports pagination">
+      <button type="button" class="btn btn-outline-secondary" id="reportsPrev" disabled>Previous</button>
+      <button type="button" class="btn btn-outline-secondary" id="reportsNext" disabled>Next</button>
+    </div>
+  </div>
+</div>
+
+<!-- Grade modal -->
+<div class="modal fade" id="gradeModal" tabindex="-1" aria-labelledby="gradeModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form id="gradeForm" novalidate>
+        <div class="modal-header">
+          <h2 class="modal-title fs-5" id="gradeModalLabel">Grade report</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="text-muted small mb-3" id="gradeContext"></p>
+          <div class="mb-3">
+            <label class="form-label" for="gradeVerdict">Verdict <span class="text-danger">*</span></label>
+            <select class="form-select" id="gradeVerdict" name="verdict" required aria-describedby="gradeVerdictError">
+              <option value="">Select a verdict…</option>
+              <option value="PASSED">Passed</option>
+              <option value="REVISE">Revise</option>
+              <option value="FAILED">Failed</option>
+            </select>
+            <div class="invalid-feedback" id="gradeVerdictError" data-error-for="verdict"></div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="gradeFeedback">
+              Feedback
+              <span class="text-muted small" id="gradeFeedbackRequired">(required for Revise/Failed)</span>
+            </label>
+            <textarea
+              class="form-control"
+              id="gradeFeedback"
+              name="feedback"
+              rows="4"
+              maxlength="2000"
+              aria-describedby="gradeFeedbackError"></textarea>
+            <div class="invalid-feedback" id="gradeFeedbackError" data-error-for="feedback"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="gradeSubmit">Save grade</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block page_js %}
+<script type="module" src="{% static 'js/supervisor_reports.js' %}"></script>
+{% endblock %}

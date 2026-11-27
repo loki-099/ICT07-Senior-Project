@@ -8,7 +8,7 @@ from django.utils import timezone
 from app.tracking.models import DailyLog
 
 
-def close_stale_logs(student=None, now=None):
+def close_stale_logs(student=None, now=None, *, supervisor=None):
     """Idempotently auto-close OPEN logs per BR-07.
 
     Closes logs from previous dates and, after the configured cutoff, today's
@@ -32,6 +32,8 @@ def close_stale_logs(student=None, now=None):
         )
         if student is not None:
             logs = logs.filter(student=student)
+        if supervisor is not None:
+            logs = logs.filter(student__supervisor=supervisor)
         for log in logs:
             cutoff_dt = timezone.make_aware(
                 datetime.combine(log.log_date, cutoff_time),

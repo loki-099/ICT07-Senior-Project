@@ -2,11 +2,59 @@ import {
   apiFetch,
   formatElapsed,
   formatTime,
+  renderRiskBadge,
   setFieldErrors,
   showToast,
+  weeklyHoursChart,
 } from "./common.js";
 
 const widget = document.getElementById("clockWidget");
+const progressCard = document.getElementById("progressCard");
+const chartCanvas = document.getElementById("studentHoursChart");
+const refreshChart = chartCanvas
+  ? weeklyHoursChart(chartCanvas, document.getElementById("studentChartMessage"))
+  : () => {};
+
+const formatHours = (value) => {
+  const number = Number(value);
+  return Number.isFinite(number) ? number.toFixed(1) : "0.0";
+};
+
+const loadProgress = async () => {
+  if (!progressCard) return;
+  try {
+    const payload = await apiFetch(progressCard.dataset.progressUrl);
+    const data = payload.data || {};
+    const percent = Math.max(
+      0,
+      Math.min(100, Number(data.percent) || 0)
+    );
+    const approvedEl = document.getElementById("progressApproved");
+    const pendingEl = document.getElementById("progressPending");
+    const remainingEl = document.getElementById("progressRemaining");
+    const daysLeftEl = document.getElementById("progressDaysLeft");
+    const percentEl = document.getElementById("progressPercent");
+    const barEl = document.getElementById("progressBar");
+    const barWrap = document.getElementById("progressBarWrap");
+
+    if (approvedEl) approvedEl.textContent = formatHours(data.approved_hours);
+    if (pendingEl) pendingEl.textContent = formatHours(data.pending_hours);
+    if (remainingEl) remainingEl.textContent = formatHours(data.remaining_hours);
+    if (daysLeftEl) daysLeftEl.textContent = String(data.days_left ?? 0);
+    if (percentEl) percentEl.textContent = `${percent.toFixed(1)}%`;
+    if (barEl) barEl.style.width = `${percent}%`;
+    if (barWrap) barWrap.setAttribute("aria-valuenow", String(percent));
+    if (data.risk) renderRiskBadge(document.getElementById("progressRisk"), data.risk);
+  } catch (error) {
+    // Keep the server-rendered values if the refresh fails.
+  }
+};
+
+function refreshDashboard() {
+  return Promise.all([loadProgress(), refreshChart()]);
+}
+
+if (progressCard) refreshDashboard();
 
 if (widget) {
   const statusUrl = widget.dataset.statusUrl;
@@ -152,6 +200,7 @@ if (widget) {
       await apiFetch(clockInUrl, { method: "POST", body: {} });
       showToast("Clocked in.");
       await loadStatus();
+      await refreshDashboard();
     } catch (error) {
       setError(error.message || "Could not clock in.");
     } finally {
@@ -214,6 +263,7 @@ if (widget) {
       modal?.hide();
       showToast("Clocked out. Awaiting supervisor review.");
       await loadStatus();
+      await refreshDashboard();
     } catch (error) {
       const fields = error.payload?.error?.fields;
       if (fields) {

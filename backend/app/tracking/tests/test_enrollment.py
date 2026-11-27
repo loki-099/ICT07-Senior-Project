@@ -206,18 +206,18 @@ class PendingStudentAccessTests(TestCase):
         self.assertEqual(response.json()["error"]["code"], "forbidden")
 
 
-class ActiveStudentStubTests(TestCase):
+class ActiveStudentReportAccessTests(TestCase):
     def setUp(self):
         self.supervisor = create_supervisor(username="sup1")
         self.student = create_active_student(
             supervisor=self.supervisor, username="active1"
         )
 
-    def test_active_report_stub_returns_501(self):
+    def test_active_student_report_upload_requires_file(self):
         self.client.force_login(self.student.user)
         response = self.client.post(reverse("api_student_reports"))
-        self.assertEqual(response.status_code, 501)
-        self.assertEqual(response.json()["error"]["code"], "not_implemented")
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("file", response.json()["error"]["fields"])
 
 
 class SupervisorPagesTests(TestCase):
