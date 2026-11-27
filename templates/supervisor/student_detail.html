@@ -5,7 +5,13 @@
 {% block content %}
 <div id="studentDetail" data-url="{% url 'api_supervisor_student_detail' student.pk %}">
   <a href="{% url 'supervisor_dashboard' %}"><i class="bi bi-arrow-left me-2" aria-hidden="true"></i>Back to dashboard</a>
-  <h1 class="h3 mt-2">{{ student.user.get_full_name|default:student.user.username }}</h1>
+  <div class="workspace-heading mt-2 mb-2">
+    <h1 class="h3 mb-0">{{ student.user.get_full_name|default:student.user.username }}</h1>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-outline-secondary" href="{% url 'supervisor_student_logs_csv' student.pk %}"><i class="bi bi-download me-2" aria-hidden="true"></i>Download logs CSV</a>
+      <a class="btn btn-outline-primary" href="{% url 'supervisor_student_summary_pdf' student.pk %}"><i class="bi bi-download me-2" aria-hidden="true"></i>Download summary PDF</a>
+    </div>
+  </div>
   <p class="text-muted">{{ student.student_number }} · {{ student.program }} · {{ student.host_company }}</p>
   <dl class="row">
     <dt class="col-sm-3">Enrollment</dt><dd class="col-sm-9">{{ student.get_enrollment_status_display }}</dd>

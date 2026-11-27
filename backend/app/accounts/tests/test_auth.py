@@ -1,3 +1,4 @@
+from django.core.cache import cache
 from django.test import TestCase
 from django.urls import reverse
 
@@ -12,6 +13,7 @@ from app.core.tests.factories import (
 
 class RegistrationTests(TestCase):
     def setUp(self):
+        cache.clear()
         self.supervisor = create_supervisor(username="sup1")
 
     def payload(self, **overrides):
@@ -81,6 +83,7 @@ class RegistrationTests(TestCase):
 
 class LoginTests(TestCase):
     def setUp(self):
+        cache.clear()
         self.student = create_active_student(username="stud1")
         self.supervisor = create_supervisor(username="sup1")
 

@@ -4,6 +4,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from app.accounts.models import StudentProfile
+from app.audit.models import AuditLog
 from app.core.tests.factories import (
     create_active_student,
     create_daily_log,
@@ -41,6 +42,8 @@ class EnrollStudentTests(TestCase):
         )
         self.assertEqual(self.student.start_date, start)
         self.assertEqual(self.student.end_date, end)
+        event = AuditLog.objects.get(action=AuditLog.Action.ENROLLMENT_APPROVED, target_id=self.student.pk)
+        self.assertEqual(event.details, {"start": start.isoformat(), "end": end.isoformat()})
 
     def test_enroll_requires_dates(self):
         self.client.force_login(self.supervisor.user)

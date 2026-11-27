@@ -175,13 +175,15 @@ Use this as the single basis for development status. Do not start a phase until 
 **Goal:** rate limiting, audit logging, and a security pass.
 
 **Tasks**
-- [ ] `app/audit/models.py` — `AuditLog` (actor SET_NULL, action choices, target, IP, JSON details, timestamp, indexes); admin read-only (no add/change/delete).
-- [ ] `app/audit/recorder.py` — `record()` never raises; `app/audit/signals.py` — login success/logout/failed (no passwords); `app/audit/middleware.py` — `request.client_ip`, write `request.audit_event` on status < 400.
-- [ ] `app/core/middleware/ratelimit.py` — fixed-window cache counters (`auth` 5/60s per IP, `api` 60/60s per user/IP), `429` + `Retry-After`, `RATE_LIMITED` audit only on first exceed.
-- [ ] Wire audit events for approve/reject/grade/enroll/dates/download/exports; `ACCESS_DENIED` from RBAC.
-- [ ] CSRF audit (no `@csrf_exempt`; all non-GET `fetch` sends header); XSS audit (no `|safe`/`mark_safe`; escape `innerHTML`); secure headers (`X_FRAME_OPTIONS`, `nosniff`, cookies).
-- [ ] `templates/errors/429.html`.
-- [ ] Tests: 6th login → 429 with `Retry-After`; no-CSRF POST → 403; XSS payload escaped; PBKDF2 hashes; grep test for `raw(`/`extra(`; audit rows with IP; acceptance #12–13, #15.
+- [x] `app/audit/models.py` — `AuditLog` (actor SET_NULL, action choices, target, IP, JSON details, timestamp, indexes); admin read-only (no add/change/delete).
+- [x] `app/audit/recorder.py` — `record()` never raises; `app/audit/signals.py` — login success/logout/failed (no passwords); `app/audit/middleware.py` — `request.client_ip`, write `request.audit_event` on status < 400.
+- [x] `app/core/middleware/ratelimit.py` — fixed-window cache counters (`auth` 5/60s per IP, `api` 60/60s per user/IP), `429` + `Retry-After`, `RATE_LIMITED` audit only on first exceed.
+- [x] Wire audit events for approve/reject/grade/enroll/dates/download; `ACCESS_DENIED` from RBAC.
+- [x] CSRF audit (no `@csrf_exempt`; all non-GET `fetch` sends header); XSS audit (no `|safe`/`mark_safe`; escape `innerHTML`); secure headers (`X_FRAME_OPTIONS`, `nosniff`, cookies).
+- [x] `templates/errors/429.html`.
+- [x] Tests: 6th login → 429 with `Retry-After`; no-CSRF POST → 403; XSS payload escaped; PBKDF2 hashes; grep test for `raw(`/`extra(`; audit rows with IP; acceptance #12–13 and the web portion of #15.
+
+The Phase 7 browser check verified that task summaries render as inert text in tables and modals. Phase 8 verified the PDF and CSV portion of acceptance #15 and export audit hooks.
 
 **Done when:** PRD §10 #12–13, #15 pass.
 
@@ -194,10 +196,10 @@ Use this as the single basis for development status. Do not start a phase until 
 **Goal:** scoped CSV and PDF exports with audit logging.
 
 **Tasks**
-- [ ] `app/reports/exports/csv_export.py` — `safe_cell()` formula neutralization (`= + - @ \t \r` → `'` prefix); `students.csv`, `logs.csv` columns; UTF-8 BOM; attachment response.
-- [ ] `app/reports/exports/pdf_export.py` — ReportLab `SimpleDocTemplate` + `Table`; header, progress/risk, approved logs, report status; all text escaped.
-- [ ] `app/reports/views.py` + `urls.py` — `/supervisor/export/students.csv`, `/supervisor/export/students/<id>/logs.csv`, `/supervisor/students/<id>/summary.pdf`, `/student/summary.pdf`; BR-15 scoping + `EXPORT_CSV`/`EXPORT_PDF` audit.
-- [ ] Tests: CSV only own students + formula neutralization; PDF returns `%PDF` bytes; acceptance #14.
+- [x] `app/reports/exports/csv_export.py` — `safe_cell()` formula neutralization (`= + - @ \t \r` → `'` prefix); `students.csv`, `logs.csv` columns; UTF-8 BOM; attachment response.
+- [x] `app/reports/exports/pdf_export.py` — ReportLab `SimpleDocTemplate` + `Table`; header, progress/risk, approved logs, report status; all text escaped.
+- [x] `app/reports/views.py` + `urls.py` — `/supervisor/export/students.csv`, `/supervisor/export/students/<id>/logs.csv`, `/supervisor/students/<id>/summary.pdf`, `/student/summary.pdf`; BR-15 scoping + `EXPORT_CSV`/`EXPORT_PDF` audit.
+- [x] Tests: CSV only own students + formula neutralization; PDF returns `%PDF` bytes; export audit rows; task summaries render as inert text in PDF and CSV; acceptance #14 and the export portion of #15.
 
 **Done when:** PRD §10 #14 passes.
 

@@ -6,7 +6,10 @@
 {% block content %}
 <div class="workspace-heading">
   <h1 class="mb-0">Student dashboard</h1>
-  <a class="btn btn-outline-secondary" href="{% url 'student_reports' %}"><i class="bi bi-file-earmark-text me-2" aria-hidden="true"></i>My reports</a>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-secondary" href="{% url 'student_reports' %}"><i class="bi bi-file-earmark-text me-2" aria-hidden="true"></i>My reports</a>
+    <a class="btn btn-outline-primary" href="{% url 'student_summary_pdf' %}"><i class="bi bi-download me-2" aria-hidden="true"></i>Download summary PDF</a>
+  </div>
 </div>
 
 <div class="row g-3">

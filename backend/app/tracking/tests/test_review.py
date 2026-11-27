@@ -5,6 +5,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from app.audit.models import AuditLog
 from app.core.tests.factories import (
     create_active_student,
     create_daily_log,
@@ -122,6 +123,11 @@ class ApproveLogTests(ReviewApiTestBase):
         log.refresh_from_db()
         self.assertEqual(log.status, DailyLog.Status.APPROVED)
         self.assertEqual(log.clock_out, confirmed)
+        event = AuditLog.objects.get(action=AuditLog.Action.LOG_TIME_CONFIRMED, target_id=log.pk)
+        self.assertEqual(event.details, {
+            "old_clock_out": at(DAY, 20).isoformat(),
+            "new_clock_out": confirmed.isoformat(),
+        })
 
     def test_confirmed_clock_out_must_match_log_date(self):
         log = self._make_log(auto_closed=True, clock_out=at(DAY, 20))

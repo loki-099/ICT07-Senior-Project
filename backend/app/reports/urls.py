@@ -3,6 +3,12 @@ from django.urls import path
 from . import api_student, api_supervisor, views
 
 urlpatterns = [
+    path("student/summary.pdf", views.export_student_summary, name="student_summary_pdf"),
+    path("supervisor/export/students.csv", views.export_students_csv, name="supervisor_students_csv"),
+    path("supervisor/export/students/<int:pk>/logs.csv", views.export_student_logs_csv,
+         name="supervisor_student_logs_csv"),
+    path("supervisor/students/<int:pk>/summary.pdf", views.export_supervisor_summary,
+         name="supervisor_student_summary_pdf"),
     # --- Student pages ---
     path(
         "student/reports/",

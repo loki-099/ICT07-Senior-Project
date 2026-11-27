@@ -66,7 +66,7 @@ function gradeUrl(id) {
 // ---------------------------------------------------------------------------
 
 function buildRow(report) {
-  return `<tr id="report-row-${report.id}">
+  return `<tr id="report-row-${escapeHtml(report.id)}">
     <td>
       <div>${escapeHtml(report.student.name)}</div>
       <div class="text-muted small">${escapeHtml(report.student.student_number)}</div>

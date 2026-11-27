@@ -9,6 +9,7 @@ from django.views.decorators.http import require_GET, require_POST
 from django.views.decorators.http import require_http_methods
 
 from app.accounts.models import StudentProfile, SupervisorProfile
+from app.audit.models import AuditLog
 from app.core.http import (
     DomainError,
     handle_domain_errors,
@@ -166,6 +167,10 @@ def enroll_student(request, pk):
     payload = parse_json(request)
     start, end = _parse_dates(payload)
     student = enroll(student, supervisor, start, end)
+    request.audit_event = {
+        "action": AuditLog.Action.ENROLLMENT_APPROVED, "target_type": "student",
+        "target_id": student.pk, "details": {"start": start.isoformat(), "end": end.isoformat()},
+    }
     return json_ok({"student": _student_payload(student)})
 
 
@@ -176,6 +181,10 @@ def update_student_dates(request, pk):
     payload = parse_json(request)
     start, end = _parse_dates(payload)
     student = update_dates(student, supervisor, start, end)
+    request.audit_event = {
+        "action": AuditLog.Action.ENROLLMENT_DATES_CHANGED, "target_type": "student",
+        "target_id": student.pk, "details": {"start": start.isoformat(), "end": end.isoformat()},
+    }
     return json_ok({"student": _student_payload(student)})
 
 
@@ -230,6 +239,7 @@ def approve_log(request, pk):
     ).first()
     if log is None:
         raise DomainError("not_found", "Log not found.", 404)
+    old_clock_out = log.clock_out
     log = approve(
         log,
         supervisor,
@@ -237,6 +247,16 @@ def approve_log(request, pk):
         payload.get("clock_out"),
     )
     log = DailyLog.objects.select_related("student__user").get(pk=log.pk)
+    request.audit_event = {
+        "action": AuditLog.Action.LOG_APPROVED, "target_type": "daily_log",
+        "target_id": log.pk, "details": {"remarks": log.remarks},
+    }
+    if log.auto_closed:
+        request.additional_audit_events = [{
+            "action": AuditLog.Action.LOG_TIME_CONFIRMED, "target_type": "daily_log",
+            "target_id": log.pk,
+            "details": {"old_clock_out": _iso(old_clock_out), "new_clock_out": _iso(log.clock_out)},
+        }]
     return json_ok({"log": _review_log_payload(log)})
 
 
@@ -252,6 +272,10 @@ def reject_log(request, pk):
         raise DomainError("not_found", "Log not found.", 404)
     log = reject(log, supervisor, payload.get("remarks"))
     log = DailyLog.objects.select_related("student__user").get(pk=log.pk)
+    request.audit_event = {
+        "action": AuditLog.Action.LOG_REJECTED, "target_type": "daily_log",
+        "target_id": log.pk, "details": {"remarks": log.remarks},
+    }
     return json_ok({"log": _review_log_payload(log)})
 
 

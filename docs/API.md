@@ -4,6 +4,8 @@ Endpoint contracts are defined in `ARCHITECTURE.md` §9. Enrollment, time tracki
 
 All success responses use `{"ok": true, "data": {...}}`; paginated lists add `meta` with `page`, `page_size`, `total`, `total_pages`. Errors use `{"ok": false, "error": {"code", "message", "fields?"}}`.
 
+API requests are limited to 60 per fixed minute per signed-in user or anonymous client IP. Login and registration POSTs share a limit of five per fixed minute per IP. The first request over the limit is audited. A throttled response is `429` with a `Retry-After` header in seconds. API responses use the error code `rate_limited`. The local cache applies limits per server process.
+
 ## Implemented — student time tracking
 
 | Method & path | Purpose | Body → `data` |
@@ -49,3 +51,14 @@ Approving an `auto_closed` log requires `clock_out` on the log's date and not be
 | `GET /api/supervisor/students/<id>/hours-chart/?weeks=8` | Student's weekly hours | `{labels, approved, pending}` · `404` foreign student |
 
 Risk statuses are `ON_TRACK`, `AT_RISK`, and `CRITICAL`. Risk includes `behind_pct`, `missed_days`, `overdue_reports`, and `reasons`. The table accepts `name`, `-name`, `progress`, or `-progress` for `sort`.
+
+## Implemented — exports
+
+| Method & path | Access | Attachment |
+|---|---|---|
+| `GET /supervisor/export/students.csv` | Supervisor's assigned roster | `students.csv` with hours, progress, and risk |
+| `GET /supervisor/export/students/<id>/logs.csv` | Assigned supervisor | `logs.csv` with timestamps, status, summaries, and remarks |
+| `GET /supervisor/students/<id>/summary.pdf` | Assigned supervisor | `summary.pdf` with profile, progress, approved logs, and weekly report status |
+| `GET /student/summary.pdf` | Signed-in student's own OJT record | `summary.pdf` |
+
+CSV attachments include a UTF-8 BOM and neutralize formula-like cell prefixes. Foreign student IDs return `404` and wrong-role requests return `403`. Successful downloads are audited as `EXPORT_CSV` or `EXPORT_PDF`.

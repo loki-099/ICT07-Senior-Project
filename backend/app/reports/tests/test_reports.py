@@ -27,6 +27,7 @@ from django.urls import reverse
 from pypdf import PdfWriter
 
 from app.accounts.models import StudentProfile, SupervisorProfile
+from app.audit.models import AuditLog
 from app.reports.models import WeeklyReport
 from app.reports.services import total_weeks, week_bounds, week_due_date
 
@@ -293,6 +294,8 @@ class TestDownloadPermissions(ReportTestBase):
         self.client.force_login(self.supervisor_user)
         resp = self.client.get(self.download_url)
         self.assertEqual(resp.status_code, 200)
+        event = AuditLog.objects.get(action=AuditLog.Action.REPORT_DOWNLOADED, target_id=self.report.pk)
+        self.assertEqual(event.actor, self.supervisor_user)
 
     def test_other_student_gets_404(self):
         """Student B cannot download student A's report (acceptance #10)."""
@@ -343,6 +346,8 @@ class TestGrading(ReportTestBase):
         self.assertEqual(resp.status_code, 200, resp.content)
         self.report.refresh_from_db()
         self.assertEqual(self.report.status, WeeklyReport.Status.PASSED)
+        event = AuditLog.objects.get(action=AuditLog.Action.REPORT_GRADED, target_id=self.report.pk)
+        self.assertEqual(event.details, {"verdict": "PASSED"})
 
     def test_grade_revise_requires_feedback(self):
         resp = self._grade("REVISE", "")

@@ -3,6 +3,8 @@ from urllib.parse import quote
 from django.conf import settings
 from django.shortcuts import redirect, render
 
+from app.audit.models import AuditLog
+from app.audit.recorder import record
 from app.core.http import json_error
 
 ROLE_PREFIXES = {
@@ -73,6 +75,9 @@ class RoleAccessMiddleware:
 
     @staticmethod
     def _forbidden(request):
+        record(request, AuditLog.Action.ACCESS_DENIED, details={
+            "path": request.path_info, "role": request.user.role,
+        })
         if request.path_info.startswith("/api/"):
             return json_error(
                 "forbidden", "You do not have access to this resource.", 403

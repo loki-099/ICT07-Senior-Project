@@ -10,6 +10,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from app.accounts.models import StudentProfile, SupervisorProfile
+from app.audit.models import AuditLog
 from app.core.http import (
     DomainError,
     handle_domain_errors,
@@ -123,4 +124,8 @@ def grade(request, pk):
     feedback = (payload.get("feedback") or "").strip()
 
     report = grade_report(report, supervisor, verdict, feedback)
+    request.audit_event = {
+        "action": AuditLog.Action.REPORT_GRADED, "target_type": "weekly_report",
+        "target_id": report.pk, "details": {"verdict": report.status},
+    }
     return json_ok({"report": _report_payload(report, request)})

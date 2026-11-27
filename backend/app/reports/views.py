@@ -6,11 +6,15 @@ Access rules (BR-15):
   - Any other combination returns 404 (not 403, to avoid leaking existence).
 """
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, render
-from django.utils import timezone
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET
 
+from app.accounts.models import StudentProfile, SupervisorProfile
+from app.audit.models import AuditLog
+from app.reports.exports.csv_export import logs_csv, students_csv
+from app.reports.exports.pdf_export import summary_pdf
 from app.reports.models import WeeklyReport
 from app.tracking.services.autoclose import close_stale_logs
 
@@ -41,16 +45,11 @@ def download_report(request, pk):
     if not (is_owner or is_supervisor):
         raise Http404  # intentionally 404, not 403 (BR-15)
 
-    # Set audit event for supervisor downloads (Phase 7 will record it)
     if is_supervisor:
         request.audit_event = {
-            "action": "REPORT_DOWNLOADED",
-            "target_type": "WeeklyReport",
+            "action": AuditLog.Action.REPORT_DOWNLOADED,
+            "target_type": "weekly_report",
             "target_id": report.pk,
-            "details": {
-                "student_id": report.student_id,
-                "week_number": report.week_number,
-            },
         }
 
     filename = (
@@ -86,10 +85,7 @@ def student_reports_page(request):
 @login_required
 def supervisor_reports_page(request):
     """Server-rendered shell for the supervisor's reports grading page (FR-W4)."""
-    from app.accounts.models import StudentProfile, SupervisorProfile
-    from django.shortcuts import get_object_or_404 as goo
-
-    supervisor = goo(SupervisorProfile, user=request.user)
+    supervisor = get_object_or_404(SupervisorProfile, user=request.user)
     students = (
         StudentProfile.objects.filter(supervisor=supervisor)
         .select_related("user")
@@ -103,3 +99,66 @@ def supervisor_reports_page(request):
             "students": students,
         },
     )
+
+
+def _export_event(request, action, filename, target_type, target_id):
+    request.audit_event = {
+        "action": action,
+        "target_type": target_type,
+        "target_id": target_id,
+        "details": {"file": filename},
+    }
+
+
+def _supervised_export_student(request, pk):
+    # BR-15: the scoped lookup gives foreign students and unknown IDs the same 404.
+    return get_object_or_404(
+        StudentProfile.objects.select_related("user", "supervisor__user"),
+        pk=pk, supervisor__user=request.user,
+    )
+
+
+@login_required
+@require_GET
+@never_cache
+def export_students_csv(request):
+    supervisor = get_object_or_404(SupervisorProfile, user=request.user)
+    close_stale_logs(supervisor=supervisor)
+    response = students_csv(supervisor)
+    _export_event(request, AuditLog.Action.EXPORT_CSV, "students.csv", "students", supervisor.pk)
+    return response
+
+
+@login_required
+@require_GET
+@never_cache
+def export_student_logs_csv(request, pk):
+    student = _supervised_export_student(request, pk)
+    close_stale_logs(student)
+    response = logs_csv(student)
+    _export_event(request, AuditLog.Action.EXPORT_CSV, "logs.csv", "student", student.pk)
+    return response
+
+
+def _export_summary(request, student):
+    close_stale_logs(student)
+    response = summary_pdf(student)
+    _export_event(request, AuditLog.Action.EXPORT_PDF, "summary.pdf", "student", student.pk)
+    return response
+
+
+@login_required
+@require_GET
+@never_cache
+def export_supervisor_summary(request, pk):
+    return _export_summary(request, _supervised_export_student(request, pk))
+
+
+@login_required
+@require_GET
+@never_cache
+def export_student_summary(request):
+    student = get_object_or_404(
+        StudentProfile.objects.select_related("user", "supervisor__user"), user=request.user
+    )
+    return _export_summary(request, student)
