@@ -6,7 +6,11 @@
 <div class="card auth-card shadow-sm">
   <div class="card-body">
     <h1 class="h4">404 — Not found</h1>
+    {% if report_unavailable %}
+    <p class="text-muted mb-0">The report record exists, but its PDF file is unavailable.</p>
+    {% else %}
     <p class="text-muted mb-0">The page or record you requested does not exist.</p>
+    {% endif %}
   </div>
 </div>
 {% endblock %}

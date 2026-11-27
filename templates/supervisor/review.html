@@ -100,14 +100,14 @@
           </div>
           <div class="d-none" id="approveClockWrap">
             <label class="form-label" for="approveClockOut">Confirmed clock-out</label>
-            <input type="datetime-local" class="form-control" id="approveClockOut" name="clock_out">
-            <div class="form-text">Auto-closed logs need a confirmed clock-out on the log's date.</div>
-            <div class="invalid-feedback" data-error-for="clock_out"></div>
+            <input type="datetime-local" class="form-control" id="approveClockOut" name="clock_out" aria-describedby="approveClockHelp approveClockError">
+            <div class="form-text" id="approveClockHelp">Auto-closed logs need a confirmed clock-out on the log's date.</div>
+            <div class="invalid-feedback" id="approveClockError" data-error-for="clock_out"></div>
           </div>
           <div class="mt-3">
             <label class="form-label" for="approveRemarks">Remarks (optional)</label>
-            <textarea class="form-control" id="approveRemarks" name="remarks" rows="3" maxlength="2000"></textarea>
-            <div class="invalid-feedback" data-error-for="remarks"></div>
+            <textarea class="form-control" id="approveRemarks" name="remarks" rows="3" maxlength="2000" aria-describedby="approveRemarksError"></textarea>
+            <div class="invalid-feedback" id="approveRemarksError" data-error-for="remarks"></div>
           </div>
         </div>
         <div class="modal-footer">
@@ -130,9 +130,9 @@
         <div class="modal-body">
           <p class="text-muted small mb-3" id="rejectContext"></p>
           <label class="form-label" for="rejectRemarks">Reason for rejection</label>
-          <textarea class="form-control" id="rejectRemarks" name="remarks" rows="4" minlength="5" maxlength="2000" required></textarea>
-          <div class="form-text">At least 5 characters. The student can edit and resubmit.</div>
-          <div class="invalid-feedback" data-error-for="remarks"></div>
+          <textarea class="form-control" id="rejectRemarks" name="remarks" rows="4" minlength="5" maxlength="2000" required aria-describedby="rejectRemarksHelp rejectRemarksError"></textarea>
+          <div class="form-text" id="rejectRemarksHelp">At least 5 characters. The student can edit and resubmit.</div>
+          <div class="invalid-feedback" id="rejectRemarksError" data-error-for="remarks"></div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>

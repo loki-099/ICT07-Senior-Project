@@ -1,8 +1,77 @@
-%% ERD source — finalized in Phase 9 from ARCHITECTURE.md §5.1
+%% OJT Manager logical schema, from ARCHITECTURE.md §5.1
 erDiagram
+  USER ||--o| STUDENT_PROFILE : "has (role=STUDENT)"
+  USER ||--o| SUPERVISOR_PROFILE : "has (role=SUPERVISOR)"
+  SUPERVISOR_PROFILE ||--o{ STUDENT_PROFILE : supervises
+  STUDENT_PROFILE ||--o{ DAILY_LOG : records
+  STUDENT_PROFILE ||--o{ WEEKLY_REPORT : submits
+  SUPERVISOR_PROFILE ||--o{ DAILY_LOG : reviews
+  SUPERVISOR_PROFILE ||--o{ WEEKLY_REPORT : grades
+  USER ||--o{ AUDIT_LOG : performs
+
   USER {
     bigint id PK
     varchar username UK
     varchar email UK
-    varchar role
+    varchar first_name
+    varchar last_name
+    varchar password
+    varchar role "STUDENT|SUPERVISOR (indexed, nullable for superuser)"
+    bool is_active
+    datetime date_joined
+  }
+  SUPERVISOR_PROFILE {
+    bigint id PK
+    bigint user_id FK,UK
+    varchar organization
+    varchar position
+  }
+  STUDENT_PROFILE {
+    bigint id PK
+    bigint user_id FK,UK
+    varchar student_number UK
+    varchar program
+    varchar host_company
+    bigint supervisor_id FK
+    varchar enrollment_status "PENDING|ACTIVE"
+    date start_date "null until ACTIVE"
+    date end_date "null until ACTIVE"
+    datetime created_at
+  }
+  DAILY_LOG {
+    bigint id PK
+    bigint student_id FK
+    date log_date
+    datetime clock_in
+    datetime clock_out "null while OPEN"
+    text task_summary
+    varchar status "OPEN|PENDING|APPROVED|REJECTED"
+    bool auto_closed
+    bigint reviewed_by_id FK "null"
+    datetime reviewed_at "null"
+    text remarks
+    datetime created_at
+    datetime updated_at
+  }
+  WEEKLY_REPORT {
+    bigint id PK
+    bigint student_id FK
+    smallint week_number
+    varchar file "private path"
+    varchar original_filename
+    datetime uploaded_at
+    varchar status "SUBMITTED|PASSED|REVISE|FAILED"
+    text feedback
+    bigint graded_by_id FK "null"
+    datetime graded_at "null"
+  }
+  AUDIT_LOG {
+    bigint id PK
+    bigint actor_id FK "null"
+    varchar action
+    varchar target_type
+    bigint target_id "null"
+    varchar ip_address
+    json details
+    datetime created_at
   }

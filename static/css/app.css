@@ -262,6 +262,11 @@ strong, .fw-bold, .fw-semibold { font-weight: 600 !important; }
   .table > :not(caption) > * > * { padding-inline: 12px; }
   .workspace-search { min-width: 0; }
 }
+@media (max-width: 991.98px), (pointer: coarse) {
+  .btn, .form-control, .form-select, .workspace-nav .nav-link { min-height: 44px; }
+  .workspace-navbar [data-bs-toggle="offcanvas"] { min-width: 44px; }
+  .btn-close { box-sizing: border-box; width: 44px; height: 44px; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
   .btn:hover { transform: none; }

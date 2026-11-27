@@ -212,13 +212,15 @@ The Phase 7 browser check verified that task summaries render as inert text in t
 **Goal:** responsive QA, demo data, documentation, full suite green.
 
 **Tasks**
-- [ ] Responsive QA at **1200 / 768 / 375 px** — no horizontal scroll, Offcanvas sidebar, `.table-responsive`/cards, tap targets ≥ 44 px.
-- [ ] Accessibility pass — risk shown by colour + text, focus states, `aria-describedby`/`aria-live`, modal labels.
-- [ ] `app/tracking/management/commands/seed_demo.py` — idempotent, refuses `DEBUG=False`; 2 supervisors, 8+2 students across pending/on-track/at-risk/critical/completed, mixed logs, reports in all statuses; demo password `Demo@12345` (hashed).
-- [ ] `database_seed.sql` via `mysqldump` (PBKDF2 hashes only).
-- [ ] `README.md` — setup, env vars, demo credentials, tests, API summary link, limitations.
-- [ ] Render `docs/erd.mmd` → `docs/erd.png`; finalize `docs/API.md` and `docs/SRS.md`.
-- [ ] Full test suite + clean-clone setup verification.
+- [x] Responsive QA at **1200 / 768 / 375 px** — no horizontal scroll, Offcanvas sidebar, `.table-responsive`/cards, tap targets ≥ 44 px.
+- [x] Accessibility pass — risk shown by colour + text, focus states, `aria-describedby`/`aria-live`, modal labels.
+- [x] `app/tracking/management/commands/seed_demo.py` — idempotent, refuses `DEBUG=False`; 2 supervisors, 8+2 students across pending/on-track/at-risk/critical/completed, mixed logs, reports in all statuses; demo password `Demo@12345` (hashed).
+- [x] `database_seed.sql` via `mysqldump` (PBKDF2 hashes only).
+- [x] `README.md` — setup, env vars, demo credentials, tests, API summary link, limitations.
+- [x] Render `docs/erd.mmd` → `docs/erd.png`; finalize `docs/API.md` and `docs/SRS.md`.
+- [x] Full test suite + clean-clone setup verification.
+
+Verified the student and supervisor screens in Edge at 1200, 768, and 375 px. Both README setup paths worked from a fresh source copy and virtual environment on a disposable MySQL schema. All 166 tests passed in that environment.
 
 **Done when:** all PRD §10 acceptance criteria pass and README setup works on a clean clone.
 

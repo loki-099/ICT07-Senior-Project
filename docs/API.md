@@ -1,10 +1,21 @@
 # API — OJT Manager
 
-Endpoint contracts are defined in `ARCHITECTURE.md` §9. Enrollment, time tracking, review and hours, weekly reports, and dashboards are implemented through Phase 6.
+Endpoint contracts are defined in `ARCHITECTURE.md` §9. This reference covers the implemented JSON API and CSV/PDF downloads.
 
 All success responses use `{"ok": true, "data": {...}}`; paginated lists add `meta` with `page`, `page_size`, `total`, `total_pages`. Errors use `{"ok": false, "error": {"code", "message", "fields?"}}`.
 
 API requests are limited to 60 per fixed minute per signed-in user or anonymous client IP. Login and registration POSTs share a limit of five per fixed minute per IP. The first request over the limit is audited. A throttled response is `429` with a `Retry-After` header in seconds. API responses use the error code `rate_limited`. The local cache applies limits per server process.
+
+Use the Django session cookie for authentication and send the page's CSRF token in `X-CSRFToken` for API writes. API requests without a session return `401` and a `login_url`. Requests from the wrong role return `403`. Supervisor requests for objects outside their assignment return `404`.
+
+## Implemented — enrollment
+
+| Method & path | Purpose | Body → `data` |
+|---|---|---|
+| `POST /api/supervisor/students/<id>/enroll/` | Activate a pending assigned student | `{start_date, end_date}` → `{student}` · `409` already active · `422` invalid dates |
+| `PATCH /api/supervisor/students/<id>/dates/` | Update dates for an active assigned student | `{start_date, end_date}` → `{student}` · `409` invalid transition or a range that excludes an existing log · `422` invalid dates |
+
+Send calendar dates as `YYYY-MM-DD`.
 
 ## Implemented — student time tracking
 

@@ -55,8 +55,12 @@ def download_report(request, pk):
     filename = (
         f"week-{report.week_number}-{report.student.student_number}.pdf"
     )
+    try:
+        pdf = report.file.open("rb")
+    except FileNotFoundError:
+        return render(request, "errors/404.html", {"report_unavailable": True}, status=404)
     response = FileResponse(
-        report.file.open("rb"),
+        pdf,
         as_attachment=True,
         filename=filename,
         content_type="application/pdf",

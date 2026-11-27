@@ -21,11 +21,13 @@
   {% include "partials/_navbar.html" %}
   <div class="container-fluid workspace-container">
     <div class="row workspace-row">
+      {% block desktop_sidebar %}
       {% if request.user.is_authenticated %}
       <aside class="col-lg-2 d-none d-lg-block workspace-sidebar py-4">
         {% include "partials/_sidebar.html" %}
       </aside>
       {% endif %}
+      {% endblock %}
       <main class="{% block main_class %}{% if request.user.is_authenticated %}col-lg-10 ps-lg-4{% else %}col-12{% endif %} workspace-main{% endblock %}" id="main-content" tabindex="-1">
         {% if messages %}
         <div class="workspace-messages">

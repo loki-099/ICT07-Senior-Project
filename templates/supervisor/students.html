@@ -82,15 +82,15 @@
           <p class="text-muted small mb-3" id="enrollStudentName"></p>
           <div class="mb-3">
             <label class="form-label" for="enrollStart">Start date</label>
-            <input type="date" class="form-control" id="enrollStart" name="start_date" required>
-            <div class="invalid-feedback" data-error-for="start_date"></div>
+            <input type="date" class="form-control" id="enrollStart" name="start_date" required aria-describedby="enrollDatesHelp enrollStartError">
+            <div class="invalid-feedback" id="enrollStartError" data-error-for="start_date"></div>
           </div>
           <div class="mb-3">
             <label class="form-label" for="enrollEnd">End date</label>
-            <input type="date" class="form-control" id="enrollEnd" name="end_date" required>
-            <div class="invalid-feedback" data-error-for="end_date"></div>
+            <input type="date" class="form-control" id="enrollEnd" name="end_date" required aria-describedby="enrollDatesHelp enrollEndError">
+            <div class="invalid-feedback" id="enrollEndError" data-error-for="end_date"></div>
           </div>
-          <p class="text-muted small mb-0">The OJT period must be at least 7 days. Existing logs must stay inside the range.</p>
+          <p class="text-muted small mb-0" id="enrollDatesHelp">The OJT period must be at least 7 days. Existing logs must stay inside the range.</p>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>

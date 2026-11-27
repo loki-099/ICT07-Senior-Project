@@ -4,8 +4,8 @@ Django 4.2 + MySQL 8 OJT/internship tracker.
 
 ## Project status
 
-- Phases 0–8 are complete. The app supports accounts, enrollment, time tracking and review, private weekly PDF reports and grading, dashboards with computed risk, rate limits, audit logging, and scoped CSV and PDF exports.
-- The next planned phase is Phase 9 (Polish), which includes demo seeding and clean-clone verification.
+- Phases 0–9 are complete. The app supports accounts, enrollment, time tracking and review, private weekly PDF reports and grading, dashboards with computed risk, rate limits, audit logging, and scoped CSV and PDF exports.
+- `README.md` documents local setup, demo credentials, and both demo data paths. `seed_demo` requires `DEBUG=True` and restores missing demo PDF files.
 
 ## Source of truth
 
@@ -34,6 +34,7 @@ python backend/manage.py test app.tracking.tests.test_risk
 python backend/manage.py test app.audit app.core.tests.test_ratelimit
 python backend/manage.py test app.reports.tests.test_exports
 python backend/manage.py auto_close_logs       # idempotent; also runs lazily on requests
+python backend/manage.py seed_demo             # local demo accounts, logs, and PDFs
 ```
 
 Run commands from the repository root with the virtual environment active, or use `& .\venv\Scripts\python.exe` in place of `python` on Windows. The default development URL is `http://127.0.0.1:8000/`.
