@@ -12,8 +12,8 @@ Use this as the single basis for development status. Do not start a phase until 
 |---|---|---|---|
 | 0 | Scaffold | `runserver` works; `check` passes; `.env` untracked | `[x]` |
 | 1 | Accounts & RBAC | PRD §10 #1–2 | `[x]` |
-| 2 | Enrollment | PRD §10 #3 | `[ ]` |
-| 3 | Time tracking | PRD §10 #4–6 | `[ ]` |
+| 2 | Enrollment | PRD §10 #3 | `[x]` |
+| 3 | Time tracking | PRD §10 #4–6 | `[x]` |
 | 4 | Review & hours | PRD §10 #7–8 | `[ ]` |
 | 5 | Reports | PRD §10 #9–10 | `[ ]` |
 | 6 | Dashboards & risk | PRD §10 #11 | `[ ]` |
@@ -74,13 +74,14 @@ Use this as the single basis for development status. Do not start a phase until 
 **Goal:** supervisor activates pending students with an OJT date range.
 
 **Tasks**
-- [ ] `app/accounts/models.py` — add `start_date`/`end_date` (nullable) and constraints: `end_date > start_date`, ACTIVE requires both dates; index `(supervisor, enrollment_status)`.
-- [ ] `app/tracking/services/enrollment.py` — `enroll()` (end > start, ≥ 7 days, own student), `update_dates()` enforcing BR-18.
-- [ ] `app/tracking/api_supervisor.py` — `POST /api/supervisor/students/<id>/enroll/`, `PATCH .../dates/` (thin views → service).
-- [ ] `templates/student/pending.html` + redirect for PENDING students away from other `/student/*` pages.
-- [ ] `app/core` decorator `require_active_enrollment` (API → `403 not_enrolled`).
-- [ ] Supervisor students page skeleton + enroll modal in `static/js/supervisor_dashboard.js`.
-- [ ] Tests: pending student cannot clock/upload; enroll validation; BR-18 date edits; acceptance #3.
+- [x] `app/accounts/models.py` — add `start_date`/`end_date` (nullable) and constraints: `end_date > start_date`, ACTIVE requires both dates; index `(supervisor, enrollment_status)`.
+- [x] `app/tracking/models.py` — `DailyLog` brought forward from Phase 3 so BR-18 is enforceable/testable now.
+- [x] `app/tracking/services/enrollment.py` — `enroll()` (end > start, ≥ 7 days, own student), `update_dates()` enforcing BR-18.
+- [x] `app/tracking/api_supervisor.py` — `POST /api/supervisor/students/<id>/enroll/`, `PATCH .../dates/` (thin views → service).
+- [x] `templates/student/pending.html` + redirect for PENDING students away from other `/student/*` pages.
+- [x] `app/core` decorator `require_active_enrollment` (API → `403 not_enrolled`); temporary clock-in/report stubs return `501 not_implemented` for ACTIVE students.
+- [x] Supervisor students page skeleton + enroll modal in `static/js/supervisor_dashboard.js`.
+- [x] Tests: pending student cannot clock/upload; enroll validation; BR-18 date edits; acceptance #3.
 
 **Done when:** PRD §10 #3 passes.
 
@@ -93,14 +94,15 @@ Use this as the single basis for development status. Do not start a phase until 
 **Goal:** clock-in/out with server timestamps, auto-close, and student logs.
 
 **Tasks**
-- [ ] `app/tracking/models.py` — `DailyLog` fields + `UniqueConstraint(student, log_date)`, `clock_out >= clock_in`, `OPEN` may be null; indexes `(student,status)`, `(status,log_date)`, `(log_date)`; no stored duration.
-- [ ] `app/tracking/services/autoclose.py` — idempotent `close_stale_logs()` per BR-07 (20:00 cutoff, `max(cutoff, clock_in)`), `select_for_update`.
-- [ ] `app/tracking/management/commands/auto_close_logs.py`.
-- [ ] `app/tracking/services/clock.py` — `clock_in()`/`clock_out()` atomic, call auto-close first, enforce BR-04/05/06, typed `DomainError`, `IntegrityError`→409.
-- [ ] `app/tracking/api_student.py` — `GET /api/student/clock/status/`, `POST .../clock/in/`, `POST .../clock/out/`, `GET /api/student/logs/`, `PATCH .../logs/<id>/` (BR-10).
-- [ ] `templates/student/dashboard.html` + `logs.html`; `static/js/student_dashboard.js` (clock widget, timer, modal, live counter), `static/js/student_logs.js` (filter/pagination/inline edit).
-- [ ] Lazy auto-close calls on clock status/in APIs, student dashboard/log views.
-- [ ] Tests: clock-in, duplicate 409, outside period 403, summary length, auto-close edge cases + idempotency; acceptance #4–6.
+- [x] `app/tracking/models.py` — `DailyLog` fields + `UniqueConstraint(student, log_date)`, `clock_out >= clock_in`, `OPEN` may be null; indexes `(student,status)`, `(status,log_date)`, `(log_date)`; no stored duration. (Model created in Phase 2.)
+- [x] `app/tracking/services/autoclose.py` — idempotent `close_stale_logs()` per BR-07 (20:00 cutoff, `max(cutoff, clock_in)`), `select_for_update`.
+- [x] `app/tracking/management/commands/auto_close_logs.py`.
+- [x] `app/tracking/services/clock.py` — `clock_in()`/`clock_out()` atomic, call auto-close first, enforce BR-04/05/06, typed `DomainError`, `IntegrityError`→409.
+- [x] `app/tracking/services/review.py` — partial: `is_editable()` + `student_edit_summary()` for BR-10 (approve/reject remain Phase 4).
+- [x] `app/tracking/api_student.py` — `GET /api/student/clock/status/`, `POST .../clock/in/`, `POST .../clock/out/`, `GET /api/student/logs/`, `PATCH .../logs/<id>/` (BR-10).
+- [x] `templates/student/dashboard.html` + `logs.html`; `static/js/student_dashboard.js` (clock widget, timer, modal, live counter), `static/js/student_logs.js` (filter/pagination/inline edit).
+- [x] Lazy auto-close calls on clock status/in APIs, student dashboard/log views.
+- [x] Tests: clock-in, duplicate 409, outside period 403, summary length, auto-close edge cases + idempotency; acceptance #4–6.
 
 **Done when:** PRD §10 #4–6 pass.
 
@@ -113,7 +115,7 @@ Use this as the single basis for development status. Do not start a phase until 
 **Goal:** supervisor approve/reject with a strict state machine, and ORM hour aggregation.
 
 **Tasks**
-- [ ] `app/tracking/services/review.py` — `approve()` (BR-08/09), `reject()` (remarks ≥ 5), `student_edit_summary()`; all transitions per ARCHITECTURE §6.4; invalid → `409`.
+- [ ] `app/tracking/services/review.py` — add `approve()` (BR-08/09), `reject()` (remarks ≥ 5); `student_edit_summary()` already landed in Phase 3; all transitions per ARCHITECTURE §6.4; invalid → `409`.
 - [ ] `app/tracking/services/hours.py` — `hours_summary()` and `weekly_hours()` via `ExpressionWrapper`/`Sum(filter=...)`, no stored durations; progress capped at 100 (BR-02).
 - [ ] `app/tracking/api_supervisor.py` — `GET /api/supervisor/logs/`, `POST .../logs/<id>/approve/`, `POST .../logs/<id>/reject/`.
 - [ ] `app/tracking/api_student.py` — `GET /api/student/progress/`.

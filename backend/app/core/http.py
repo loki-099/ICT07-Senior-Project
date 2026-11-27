@@ -1,4 +1,5 @@
 import json
+from functools import wraps
 
 from django.core.paginator import Paginator
 from django.http import JsonResponse
@@ -61,3 +62,14 @@ def paginate(items, request, default=10, max_size=50):
 
 def domain_error_response(exc):
     return json_error(exc.code, exc.message, exc.http_status, exc.fields)
+
+
+def handle_domain_errors(view_func):
+    @wraps(view_func)
+    def wrapper(request, *args, **kwargs):
+        try:
+            return view_func(request, *args, **kwargs)
+        except DomainError as exc:
+            return domain_error_response(exc)
+
+    return wrapper

@@ -54,10 +54,32 @@ class StudentProfile(models.Model):
         choices=EnrollmentStatus.choices,
         default=EnrollmentStatus.PENDING,
     )
+    start_date = models.DateField(null=True, blank=True)
+    end_date = models.DateField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         indexes = [models.Index(fields=["supervisor", "enrollment_status"])]
+        constraints = [
+            models.CheckConstraint(
+                check=(
+                    models.Q(start_date__isnull=True)
+                    | models.Q(end_date__isnull=True)
+                    | models.Q(end_date__gt=models.F("start_date"))
+                ),
+                name="studentprofile_end_after_start",
+            ),
+            models.CheckConstraint(
+                check=(
+                    ~models.Q(enrollment_status="ACTIVE")
+                    | (
+                        models.Q(start_date__isnull=False)
+                        & models.Q(end_date__isnull=False)
+                    )
+                ),
+                name="studentprofile_active_requires_dates",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.user.get_full_name() or self.user.username} ({self.student_number})"

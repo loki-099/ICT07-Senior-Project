@@ -2,12 +2,15 @@ from django.test import TestCase
 from django.urls import reverse
 
 from app.accounts.models import User
-from app.core.tests.factories import create_student, create_supervisor
+from app.core.tests.factories import (
+    create_active_student,
+    create_supervisor,
+)
 
 
 class RBACTests(TestCase):
     def setUp(self):
-        self.student = create_student(username="stud1")
+        self.student = create_active_student(username="stud1")
         self.supervisor = create_supervisor(username="sup1")
 
     def test_anonymous_page_redirects_to_login_with_next(self):

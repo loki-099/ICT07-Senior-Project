@@ -35,6 +35,17 @@ class RoleAccessMiddleware:
             return self._unauthenticated(request)
         if required_role and request.user.role != required_role:
             return self._forbidden(request)
+        if (
+            required_role == "STUDENT"
+            and path.startswith("/student/")
+            and not path.startswith("/student/pending/")
+        ):
+            profile = getattr(request.user, "student_profile", None)
+            if (
+                profile is not None
+                and profile.enrollment_status == "PENDING"
+            ):
+                return redirect("student_pending")
         return self.get_response(request)
 
     @staticmethod

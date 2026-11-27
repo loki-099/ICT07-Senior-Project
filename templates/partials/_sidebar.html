@@ -2,11 +2,11 @@
   {% if request.user.is_student %}
   <a class="nav-link" href="{% url 'student_dashboard' %}">Dashboard</a>
   <a class="nav-link" href="{% url 'student_pending' %}">Enrollment</a>
-  <span class="nav-link disabled">Logs (Phase 3)</span>
+  <a class="nav-link" href="{% url 'student_logs' %}">My Logs</a>
   <span class="nav-link disabled">Reports (Phase 5)</span>
   {% elif request.user.is_supervisor %}
   <a class="nav-link" href="{% url 'supervisor_dashboard' %}">Dashboard</a>
-  <span class="nav-link disabled">Students (Phase 2)</span>
+  <a class="nav-link" href="{% url 'supervisor_students' %}">Students</a>
   <span class="nav-link disabled">Review (Phase 4)</span>
   {% elif request.user.is_authenticated %}
   <a class="nav-link" href="/admin/">Django admin</a>

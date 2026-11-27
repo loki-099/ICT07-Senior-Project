@@ -42,6 +42,32 @@ export const debounce = (fn, ms = 300) => {
   };
 };
 
+export const formatElapsed = (totalSeconds) => {
+  const safe = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+  const h = String(Math.floor(safe / 3600)).padStart(2, "0");
+  const m = String(Math.floor((safe % 3600) / 60)).padStart(2, "0");
+  const s = String(safe % 60).padStart(2, "0");
+  return `${h}:${m}:${s}`;
+};
+
+export const formatDuration = (minutes) => {
+  if (minutes == null) return "—";
+  const safe = Math.max(0, Math.round(Number(minutes) || 0));
+  const h = Math.floor(safe / 60);
+  const m = safe % 60;
+  return `${h}h ${String(m).padStart(2, "0")}m`;
+};
+
+export const formatTime = (iso) => {
+  if (!iso) return "—";
+  const value = new Date(iso);
+  if (Number.isNaN(value.getTime())) return "—";
+  return value.toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
+
 export function showToast(message, variant = "success") {
   const container = document.getElementById("toastContainer");
   if (!container) return;
