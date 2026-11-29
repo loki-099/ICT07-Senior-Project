@@ -9,7 +9,7 @@
  *  - Update the row in-place on success; show server field errors inline.
  */
 
-import { apiFetch, escapeHtml, showToast, setFieldErrors } from "./common.js";
+import { apiFetch, escapeHtml, showToast, setFieldErrors } from "./common.js?v=appearance-1";
 
 const tbody = document.getElementById("reportsRows");
 const listUrl = tbody?.dataset.listUrl;

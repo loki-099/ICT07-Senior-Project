@@ -6,7 +6,7 @@ import {
   setFieldErrors,
   showToast,
   weeklyHoursChart,
-} from "./common.js";
+} from "./common.js?v=appearance-1";
 
 const widget = document.getElementById("clockWidget");
 const progressCard = document.getElementById("progressCard");

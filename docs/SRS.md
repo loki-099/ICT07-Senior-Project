@@ -27,7 +27,7 @@ Students register with an assigned supervisor. They can view the enrollment stat
 
 ## Interfaces and quality
 
-- The browser UI uses light-mode Bootstrap layouts, labelled dialogs, visible focus, and risk labels with color. JavaScript uses the session-backed API for actions that update without a full page reload.
+- The browser UI uses responsive Bootstrap layouts, labelled dialogs, visible focus, and risk labels with color. It defaults to light mode and saves the user's light or dark selection in their browser. JavaScript uses the session-backed API for actions that update without a full page reload.
 - Mutating API requests use Django CSRF protection. User-controlled text is escaped in browser views and exported as text. Response headers include clickjacking and content-sniffing protections.
 - Authentication form submissions and API requests use local fixed-window limits. Audit events capture action, actor where available, time, client IP, and target.
 - Supervisor requests for a foreign student record return 404. Wrong-role requests return 403. Unauthenticated API requests return 401 with JSON.

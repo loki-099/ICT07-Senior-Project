@@ -13,7 +13,7 @@ Django 4.2 + MySQL 8 OJT/internship tracker.
 - `docs/ARCHITECTURE.md` = **how** to build (layout, models, services, API, security, conventions).
 - If the PRD and architecture conflict, **stop and ask** (PRD line 5).
 - Use `docs/Phases.md` for progress and verification commands, and `docs/API.md` for implemented endpoints.
-- Use `docs/DESIGN.md` for the visual system. The OJT Manager UI is **light mode only**.
+- Use `docs/DESIGN.md` for the visual system. Light is the default, and the navbar lets users switch between light and dark.
 
 ## Non-negotiable layout
 
@@ -55,6 +55,7 @@ Tests use Django `TestCase` against **MySQL**. The database user needs permissio
 
 - Use Bootstrap grids, Offcanvas, modals, and responsive tables. Shared styles live in `static/css/app.css`. The shared shell loads General Sans, DM Sans, and JetBrains Mono.
 - Use Bootstrap Icons alongside text labels or give icon-only controls accessible names. Pair risk colors with text labels.
+- Define theme colors with shared CSS custom properties so Bootstrap components and charts can switch together. The browser stores the theme preference locally.
 - On student logs, supervisor review, and supervisor student detail, **View full summary** opens the shared scrollable modal. Render summaries as escaped text, populate the modal with `textContent`, and preserve line breaks.
 - Use `apiFetch` from `static/js/common.js` for AJAX. Verify UI changes in a browser at desktop and mobile widths, including the relevant click and keyboard flows.
 

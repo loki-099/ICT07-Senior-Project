@@ -69,6 +69,8 @@ The snapshot contains demo rows and PBKDF2 password hashes. The command restores
 
 Open [OJT Manager](http://127.0.0.1:8000/). All demo accounts use **`Demo@12345`** on the local demo.
 
+Use the moon or sun button in the navbar to switch appearance. Light mode is the default, and the browser remembers your choice.
+
 | Username | Sample workflow |
 |---|---|
 | `supervisor1` | Review, grade, or export records for `student1` through `student8` |

@@ -1,4 +1,4 @@
-import { apiFetch, escapeHtml, riskBadges, setFieldErrors, showToast } from "./common.js";
+import { apiFetch, escapeHtml, riskBadges, setFieldErrors, showToast, themeColor } from "./common.js?v=appearance-1";
 
 const modalEl = document.getElementById("enrollModal");
 const table = document.getElementById("studentRiskTable");
@@ -115,18 +115,16 @@ async function loadRiskChart() {
     canvas.parentElement.hidden = !window.Chart || !hasStudents;
     message.textContent = hasStudents ? "" : "No students to chart yet.";
     if (canvas.parentElement.hidden) return;
-    const styles = getComputedStyle(document.documentElement);
-    new window.Chart(canvas, {
+    const riskColors = ["--risk-ok", "--risk-warn", "--risk-crit"];
+    const chart = new window.Chart(canvas, {
       type: "doughnut",
       data: {
         labels: data.labels,
         datasets: [{
           data: data.counts,
-          borderColor: styles.getPropertyValue("--surface").trim(),
+          borderColor: () => themeColor("--surface"),
           borderWidth: 3,
-          backgroundColor: ["--risk-ok", "--risk-warn", "--risk-crit"].map(
-            (color) => styles.getPropertyValue(color).trim()
-          ),
+          backgroundColor: ({ dataIndex }) => themeColor(riskColors[dataIndex ?? 0]),
         }],
       },
       options: {
@@ -136,6 +134,7 @@ async function loadRiskChart() {
         plugins: { legend: { display: false } },
       },
     });
+    document.addEventListener("ojt-theme-change", () => chart.update("none"));
   } catch (error) {
     canvas.parentElement.hidden = true;
     message.textContent = error.message || "Could not load the risk distribution.";

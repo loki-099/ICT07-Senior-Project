@@ -1,4 +1,4 @@
-import { apiFetch, renderRiskBadge, weeklyHoursChart } from "./common.js";
+import { apiFetch, renderRiskBadge, weeklyHoursChart } from "./common.js?v=appearance-1";
 
 const detail = document.getElementById("studentDetail");
 const progressText = document.getElementById("detailProgressText");

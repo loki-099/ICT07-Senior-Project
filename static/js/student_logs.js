@@ -4,7 +4,7 @@ import {
   formatDuration,
   formatTime,
   showToast,
-} from "./common.js";
+} from "./common.js?v=appearance-1";
 
 const card = document.getElementById("logsCard");
 

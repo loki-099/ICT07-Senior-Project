@@ -12,10 +12,18 @@
     </a>
     {% if request.user.is_authenticated %}
     <button class="btn btn-outline-secondary btn-sm workspace-search d-flex align-items-center justify-content-between gap-3 ms-auto"
-      type="button" data-bs-toggle="modal" data-bs-target="#workspaceSearch" aria-keyshortcuts="Control+K Meta+K">
-      <span><i class="bi bi-search me-1" aria-hidden="true"></i> Search<span class="d-none d-sm-inline"> pages</span></span>
+      type="button" data-bs-toggle="modal" data-bs-target="#workspaceSearch" aria-label="Search pages" aria-keyshortcuts="Control+K Meta+K">
+      <span><i class="bi bi-search me-sm-1" aria-hidden="true"></i><span class="d-none d-sm-inline"> Search pages</span></span>
       <kbd class="d-none d-md-inline" id="workspaceShortcut">Ctrl K</kbd>
     </button>
+    {% endif %}
+    <button class="btn btn-outline-secondary btn-sm workspace-theme{% if not request.user.is_authenticated %} ms-auto{% endif %}"
+      id="themeToggle" type="button" aria-label="Dark mode" aria-pressed="false" title="Dark mode" hidden>
+      <i class="bi bi-moon-stars" data-theme-icon="light" aria-hidden="true"></i>
+      <i class="bi bi-sun" data-theme-icon="dark" aria-hidden="true"></i>
+      <span class="d-none d-lg-inline" aria-hidden="true">Dark mode</span>
+    </button>
+    {% if request.user.is_authenticated %}
     <div class="dropdown workspace-account d-none d-lg-block ms-2">
       <button class="btn btn-sm d-flex align-items-center gap-2 dropdown-toggle" data-bs-toggle="dropdown"
         type="button" aria-expanded="false">

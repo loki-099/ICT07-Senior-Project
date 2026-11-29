@@ -4,7 +4,7 @@ import {
   formatDuration,
   setFieldErrors,
   showToast,
-} from "./common.js";
+} from "./common.js?v=appearance-1";
 
 const rowsEl = document.getElementById("reviewRows");
 

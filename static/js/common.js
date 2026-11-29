@@ -1,5 +1,32 @@
 const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
 
+const themeToggle = document.getElementById("themeToggle");
+if (themeToggle) {
+  const root = document.documentElement;
+  const themeKey = "ojt-theme";
+  const updateToggle = () => themeToggle.setAttribute("aria-pressed", String(root.dataset.bsTheme === "dark"));
+  const applyTheme = (theme) => {
+    root.dataset.bsTheme = theme === "dark" ? "dark" : "light";
+    updateToggle();
+    document.dispatchEvent(new Event("ojt-theme-change"));
+  };
+
+  updateToggle();
+  themeToggle.hidden = false;
+  themeToggle.addEventListener("click", () => {
+    const nextTheme = root.dataset.bsTheme === "dark" ? "light" : "dark";
+    try {
+      localStorage.setItem(themeKey, nextTheme);
+    } catch {
+      // The current page still switches when browser storage is disabled.
+    }
+    applyTheme(nextTheme);
+  });
+  window.addEventListener("storage", (event) => {
+    if (event.key === themeKey || event.key === null) applyTheme(event.newValue);
+  });
+}
+
 const pageSearch = document.getElementById("workspaceSearch");
 if (pageSearch) {
   const trigger = document.querySelector('[data-bs-target="#workspaceSearch"]');
@@ -167,6 +194,10 @@ export function renderRiskBadge(element, risk) {
   element.title = risk.reasons.join(", ");
 }
 
+export function themeColor(property) {
+  return getComputedStyle(document.documentElement).getPropertyValue(property).trim();
+}
+
 export function weeklyHoursChart(canvas, message) {
   let chart;
   return async () => {
@@ -177,21 +208,22 @@ export function weeklyHoursChart(canvas, message) {
         message.textContent = window.Chart ? "No closed logs to chart yet." : "The chart library could not load.";
         return;
       }
-      const styles = getComputedStyle(document.documentElement);
       canvas.setAttribute("aria-label", data.labels.map((label, index) => (
         `${label}: ${data.approved[index]} approved hours, ${data.pending[index]} pending hours`
       )).join(". "));
       const chartData = {
         labels: data.labels,
         datasets: [
-          { label: "Approved", data: data.approved, backgroundColor: styles.getPropertyValue("--risk-ok").trim(), borderRadius: 4 },
-          { label: "Pending", data: data.pending, backgroundColor: styles.getPropertyValue("--risk-warn").trim(), borderRadius: 4 },
+          { label: "Approved", data: data.approved, backgroundColor: () => themeColor("--risk-ok"), borderRadius: 4 },
+          { label: "Pending", data: data.pending, backgroundColor: () => themeColor("--risk-warn"), borderRadius: 4 },
         ],
       };
       if (chart) {
         chart.data = chartData;
         chart.update();
       } else {
+        const labelColor = () => themeColor("--bs-secondary-color");
+        const lineColor = () => themeColor("--bs-border-color");
         chart = new window.Chart(canvas, {
           type: "bar",
           data: chartData,
@@ -199,12 +231,13 @@ export function weeklyHoursChart(canvas, message) {
             maintainAspectRatio: false,
             animation: { duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 250 },
             scales: {
-              x: { grid: { display: false } },
-              y: { beginAtZero: true, grid: { color: styles.getPropertyValue("--bs-border-color").trim() } },
+              x: { grid: { display: false }, border: { color: lineColor }, ticks: { color: labelColor } },
+              y: { beginAtZero: true, grid: { color: lineColor }, border: { color: lineColor }, ticks: { color: labelColor } },
             },
-            plugins: { legend: { labels: { usePointStyle: true } } },
+            plugins: { legend: { labels: { usePointStyle: true, color: labelColor } } },
           },
         });
+        document.addEventListener("ojt-theme-change", () => chart.update("none"));
       }
       message.textContent = "";
     } catch (error) {
